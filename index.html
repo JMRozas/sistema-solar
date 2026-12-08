@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Órbitas del sistema solar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobria, de planetario; precisión de efemérides sin adornos.
+   IDEA: una carta orbital viva, como las láminas de un atlas celeste que se pusieran en marcha.
+   PICTURE: el lienzo con el Sol, las órbitas planetarias y ~60 000 cuerpos menores moviéndose.
+   COLOUR and TYPE: negro azulado profundo en ambos temas; cada población con su color; Inter Tight ligera para el título, Inter para el resto.
+   LAYOUT: lienzo grande a la izquierda y panel de mandos a la derecha; por debajo de 960 px, lienzo arriba y mandos debajo. */
+:root{color-scheme:dark;--bg:#05070e;--bg2:#0c1020;--line:#1f2640;--ink:#e8ebf5;--mute:#9aa3c0;--acc:#ffcf6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding-bottom:12px}.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{margin:10px 0 0;color:var(--mute);max-width:70ch}
+.apartados{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px;font-size:14px}
+.apartados a{color:var(--mute);text-decoration:none;border-bottom:1px solid transparent;padding-bottom:2px}
+.apartados a:hover{color:var(--ink);border-bottom-color:var(--mute)}
+.apartados a.activo{color:var(--acc);border-bottom-color:var(--acc)}
+</style>
+<header class="band top">
+<nav class="apartados" aria-label="Apartados">
+<a class="activo" href="index.html" aria-current="page">Órbitas actuales</a>
+<a href="origen/index.html" title="De la galaxia y la nube protosolar al Grand Tack y el cinturón de Kuiper, con los datos de una simulación de N cuerpos">Origen y evolución: de la galaxia al cinturón de Kuiper →</a>
+</nav>
+<h1>Órbitas del sistema solar</h1>
+<p>Posiciones heliocéntricas de los planetas y de unos 60 000 cuerpos menores con órbita conocida (asteroides, planetas enanos, objetos transneptunianos, cometas y visitantes interestelares), calculadas en tiempo real a partir de sus elementos orbitales. Arrastra para girar la vista, usa la rueda o pellizca para acercarte y pulsa sobre un punto para ver su ficha.</p>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fig{position:relative;min-height:560px;height:min(78vh,860px);background:radial-gradient(circle at 50% 50%,#0d1328 0,#05070e 70%)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.fig canvas:active{cursor:grabbing}
+.hud{position:absolute;left:16px;top:14px;pointer-events:none}
+.hud .d{font:300 clamp(24px,3vw,34px)/1.05 "Inter Tight",sans-serif;white-space:nowrap}
+.hud .s{color:var(--mute);font-size:13px;max-width:min(560px,70vw);white-space:normal}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.panel{background:var(--bg2);border-left:1px solid var(--line);padding:16px;overflow:auto;max-height:min(78vh,860px)}
+.panel h2{font-size:13px;font-family:Inter,sans-serif;font-weight:600;color:var(--mute);margin:18px 0 8px}
+.panel h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#141a30;cursor:pointer}
+.btn:hover{border-color:#3a4570}.btn[aria-pressed=true]{background:#2a2410;border-color:var(--acc);color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.spd{font-size:14px;color:var(--mute);white-space:nowrap}
+.sec{border-top:1px solid var(--line);padding:8px 0}
+.sec>label{font-weight:600}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer;font-size:14px;line-height:1.35}
+.chk input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.sub{padding-left:26px}
+.sw{width:10px;height:10px;border-radius:50%;flex:none;margin-top:4px}
+.cnt{color:var(--mute);font-size:12px;white-space:nowrap;margin-left:auto;padding-left:6px}
+.sch{display:flex;gap:6px}.sch input{flex:1;min-height:40px;font-size:16px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#0a0e1c}
+.info{position:absolute;right:14px;top:14px;z-index:5;width:min(340px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;font-size:14px;background:rgba(10,14,28,.94);border:1px solid #3a4570;border-radius:10px;padding:12px 14px;display:none;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+.info .x{position:sticky;top:0;float:right;width:34px;height:34px;margin:-4px -6px 0 8px;border-radius:8px;border:1px solid var(--line);background:#141a30;cursor:pointer;font-size:20px;line-height:1}
+.info .x:hover{border-color:var(--acc);color:var(--acc)}
+.info b{font-size:16px}.info table{width:100%;border-collapse:collapse;margin-top:6px}
+.info td{padding:2px 0}.info td+td{text-align:right;white-space:nowrap}
+.info .note{color:var(--mute);font-size:13px;margin-top:6px}
+.msg{color:var(--mute);font-size:13px;min-height:1.2em;margin-top:4px}
+@media(max-width:960px){.stage{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);max-height:none}.fig{height:68vh;min-height:380px}}
+</style>
+<section class="stage">
+<div class="fig" id="fig"><canvas id="cv" aria-label="Animación de las órbitas del sistema solar"></canvas>
+<div class="hud"><div class="d" id="fecha">—</div><div class="s" id="vis"></div></div>
+<div class="load" id="load">Cargando elementos orbitales…</div>
+<div class="info" id="info" role="dialog" aria-label="Ficha del objeto"></div></div>
+<aside class="panel">
+<h2>Tiempo</h2>
+<div class="row"><button class="btn" id="play" aria-pressed="false">Reproducir</button><button class="btn" id="rev" aria-pressed="false">Hacia atrás</button><button class="btn" id="hoy">Hoy</button></div>
+<input type="range" id="spd" min="-1" max="4.6" step="0.05" value="1.3" aria-label="Velocidad">
+<div class="spd" id="spdv"></div>
+<h2>Vista</h2>
+<div class="row"><button class="btn" data-r="2.2">Interior</button><button class="btn" data-r="35">Planetas</button><button class="btn" data-r="160">Kuiper</button><button class="btn" data-r="120000">Todo</button></div>
+<div class="row" style="margin-top:6px"><button class="btn" id="cen">Cenital</button><button class="btn" id="obl">Oblicua</button><button class="btn" id="log" aria-pressed="true">Escala logarítmica</button></div>
+<label class="chk" style="margin-top:6px"><input type="checkbox" id="oPl" checked>Órbitas de planetas y objetos destacados</label>
+<label class="chk"><input type="checkbox" id="oLb" checked>Nombres</label>
+<label class="chk"><input type="checkbox" id="oDw" checked>Remarcar planetas enanos (siempre visibles; círculo lleno: reconocidos por la UAI; anillo: candidatos)</label>
+<label class="chk"><input type="checkbox" id="oRg" checked>Círculos de distancia y región de Oort</label>
+<h2>Poblaciones</h2>
+<div id="grp"></div>
+<div id="rsBox" hidden>
+<h2>Resonancias</h2>
+<label class="chk"><input type="checkbox" id="oRs">Resaltar los cuerpos en resonancia de movimientos medios con Júpiter o con Neptuno</label>
+<div id="rsx" hidden>
+<label class="chk"><input type="checkbox" id="oRd" checked>Atenuar los demás cuerpos</label>
+<div id="rsl"></div>
+<div class="msg" id="rsm"></div>
+</div>
+</div>
+<h2>Buscar un objeto</h2>
+<form class="sch" id="sf"><input id="sq" list="dl" placeholder="Sedna, Halley, 3I…" autocomplete="off"><button class="btn">Ir</button></form>
+<datalist id="dl"></datalist>
+<div class="msg" id="smsg"></div>
+</aside>
+</section>
+
+<style>
+.txt{max-width:1240px}.txt h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 40px}
+.cols p{margin:0 0 12px;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+.txt a{color:var(--acc)}
+</style>
+<style>
+.hst{width:100%;height:300px;display:block;background:#0a0e1c;border:1px solid var(--line);border-radius:10px}
+.cap{color:var(--mute);font-size:14px;margin:8px 0 20px;max-width:110ch}
+</style>
+<section class="band txt" id="rsSec" hidden>
+<h2>Resonancias: Júpiter vacía, Neptuno llena</h2>
+<div class="cols">
+<p><b>Qué es una resonancia de movimientos medios.</b> Un cuerpo está en la resonancia j:k con un planeta cuando sus periodos orbitales guardan esa razón de números enteros: un plutino da 2 vueltas al Sol mientras Neptuno da 3; un asteroide de la familia de Hilda da 3 mientras Júpiter da 2. Entonces los encuentros entre ambos se repiten siempre en los mismos puntos de la órbita y los pequeños tirones del planeta se suman en lugar de compensarse. Que el periodo sea casi el resonante no basta: el cuerpo está atrapado en la resonancia solo si su ángulo resonante φ = j·λ<sub>ext</sub> − k·λ<sub>int</sub> − (j − k)·ϖ (λ<sub>ext</sub> y λ<sub>int</sub>, longitudes medias del cuerpo exterior y del interior; ϖ, longitud del perihelio del cuerpo menor) <i>libra</i>, es decir, oscila en torno a un valor fijo sin llegar a dar la vuelta completa.</p>
+<p><b>Cómo se han identificado.</b> El programa de Python integra con REBOUND, junto con los cuatro planetas gigantes, cada cuerpo cuyo semieje mayor está cerca de alguna resonancia (a menos de un 2,5 % de una resonancia con Júpiter o de un 2 % de una con Neptuno), y comprueba si φ libra: <span id="rsDur">5000 años para los asteroides y 300 000 para los transneptunianos</span>, que cubren varias oscilaciones completas de φ. Se marcan solo los cuerpos en los que φ libra. La animación sigue usando órbitas keplerianas, de modo que no muestra la libración misma; la ficha de cada cuerpo resonante indica el centro y la amplitud de la libración. Los transneptunianos se integran con elementos baricéntricos, porque los heliocéntricos oscilan con el periodo de Júpiter por el balanceo del Sol.</p>
+<p><b>Júpiter vacía sus resonancias.</b> En el cinturón principal, las resonancias 3:1, 5:2, 7:3 y 2:1 coinciden con huecos (los huecos de Kirkwood): la resonancia hace crecer de forma caótica la excentricidad del asteroide hasta que cruza la órbita de Marte o de la Tierra y es expulsado o choca. Los pocos asteroides que aparecen dentro son, en su mayoría, de paso. Las resonancias 3:2 (Hildas) y 4:3 (Thule), en cambio, son estables, y en ellas hay acumulaciones.</p>
+<p><b>Neptuno llena las suyas.</b> Al migrar hacia fuera en los primeros cientos de millones de años, Neptuno arrastró sus resonancias a través del disco de planetesimales y fue capturando en ellas a los cuerpos que encontraba. Por eso los transneptunianos se amontonan en la 3:2 (los plutinos, con Plutón), la 2:1 (twotinos), la 5:2 y otras, y la resonancia los protege de los encuentros cercanos con Neptuno aunque crucen su órbita, como Plutón.</p>
+</div>
+<canvas class="hst" id="hJ" aria-label="Histograma del semieje mayor en el cinturón de asteroides"></canvas>
+<p class="cap"><b>Cinturón de asteroides.</b> Número estimado de asteroides catalogados por intervalo de 0,01 ua de semieje mayor (osculador), a partir de la muestra de la animación (cinturón principal, cruzadores de Marte y objetos sin clasificar). Cada asteroide de la muestra cuenta por todos los de su clase que representa (en el cinturón principal central, por ejemplo, unos 59), para que las distintas tasas de muestreo de cada clase no deformen el histograma. En gris, todos; en color, los que libran en cada resonancia con Júpiter. Las líneas verticales marcan la posición nominal de cada resonancia: en las de la izquierda hay huecos (Kirkwood) y en la 3:2 y la 4:3, acumulaciones. Los huecos se ven algo difuminados porque el semieje osculador oscila en torno al valor medio.</p>
+<canvas class="hst" id="hN" aria-label="Histograma del semieje mayor en el cinturón de Kuiper"></canvas>
+<p class="cap"><b>Cinturón de Kuiper.</b> Número de transneptunianos y centauros por intervalo de 0,25 ua de semieje mayor (heliocéntrico osculador), con todos los cuerpos del catálogo entre 34 y 70 ua. En gris, todos; en color, los que libran en cada resonancia con Neptuno. Al contrario que en el cinturón de asteroides, las resonancias coinciden con picos: el de 39,4 ua son los plutinos. La parte del histograma que no está en resonancia entre 42 y 47 ua es el cinturón clásico. El número de cuerpos descubiertos depende también de lo fácil que es detectarlos, de modo que la altura relativa de los picos no es la de la población real.</p>
+</section>
+
+<section class="band txt">
+<h2>Qué representa y con qué limitaciones</h2>
+<div class="cols">
+<p><b>Cálculo.</b> Cada cuerpo se mueve sobre su órbita kepleriana heliocéntrica (problema de dos cuerpos), resolviendo la ecuación de Kepler en cada fotograma: elíptica, parabólica o hiperbólica según la excentricidad. Los planetas usan los elementos medios de Standish (JPL), válidos entre 1800 y 2050; los cuerpos menores, los elementos osculadores del JPL Small-Body Database en el plano de la eclíptica J2000. No se incluyen perturbaciones, de modo que la precisión se degrada al alejarse de la época de los elementos; en los cometas antiguos el error puede ser grande.</p>
+<p><b>Escala.</b> En escala logarítmica la distancia al Sol se representa como log(1 + r/0,15 ua), conservando la dirección: así caben a la vez Mercurio y las regiones a cien mil unidades astronómicas. En escala lineal las distancias son proporcionales y conviene acercarse con los botones de vista. La vista oblicua es una proyección sin perspectiva: un cuerpo lejano en una órbita muy inclinada, situado muy por encima o por debajo de la eclíptica, puede aparecer superpuesto a la región interior aunque esté a decenas de unidades astronómicas; la vista cenital (desde el polo de la eclíptica) evita esa confusión, y la ficha de cada objeto da su distancia real al Sol.</p>
+<p><b>Muestras.</b> Las poblaciones más numerosas se muestran mediante una muestra: el cinturón principal con 31 000 de cerca de 1,5 millones de asteroides (tomados en tramos repartidos por todo el catálogo numerado), los NEO con 6000 de unos 43 300, los cruzadores de Marte con 3000 de unos 30 800 y los troyanos de Júpiter con 6000 de unos 16 800. Centauros, transneptunianos, cometas e interestelares están completos según el catálogo consultado el 4 de diciembre de 2026.</p>
+<p><b>Cinturón de Kuiper.</b> Se separa en tres grupos según el semieje mayor a y el perihelio q: clásico y resonante (a ≤ 50,5 ua, incluidos los plutinos), disco disperso (a &gt; 50,5 ua y q &lt; 38 ua, cuerpos que aún interactúan con Neptuno) y objetos separados (q ≥ 38 ua, desacoplados de Neptuno).</p>
+<p><b>Nube de Oort.</b> No se ha observado ningún objeto dentro de la nube de Oort: está demasiado lejos. Lo que se muestra son los cuerpos cuyas órbitas la alcanzan: cometas de largo periodo (más de 200 años) y casi parabólicos, que proceden de ella, y los sednoides y transneptunianos extremos (q ≥ 50 ua con a ≥ 150 ua, o a ≥ 1000 ua), candidatos a pertenecer a su parte interna. La corona sombreada marca la región teórica, entre unas 2000 y 100 000 ua; si se desactivan las dos poblaciones de la nube, desaparecen la corona, los círculos de distancia lejanos y Sedna, y la vista se ajusta al cuerpo activo más alejado.</p>
+<p><b>Planetas enanos.</b> Se remarcan en amarillo claro, con su órbita, aunque su población esté desactivada: con círculo lleno los cinco reconocidos por la UAI (Ceres, Plutón, Haumea, Makemake y Eris) y con un anillo cuatro candidatos firmes por su tamaño (Gonggong, Quaoar, Orcus y Sedna). Su ficha da la masa y el radio medio en unidades terrestres, para poder compararlos (Plutón tiene 0,0022 masas y 0,19 radios terrestres), y la procedencia de cada valor; la masa solo se conoce en los que tienen satélites.</p>
+<p><b>Fuera de los cinturones.</b> Asteroides cercanos a la Tierra, cruzadores de Marte, troyanos de Júpiter, troyanos de otros planetas (los 35 de Neptuno y los 18 de Marte de las listas del Minor Planet Center, dos de la Tierra, dos de Urano y los temporales de Saturno y de Venus, cada grupo con el color de su planeta), centauros (entre Júpiter y Neptuno), cometas de periodo corto, objetos sin clasificar y los tres visitantes interestelares conocidos: 1I/ʻOumuamua, 2I/Borisov y 3I/ATLAS, en órbitas hiperbólicas que no están ligadas al Sol.</p>
+</div>
+<p class="mute">Fuente: <a href="https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html">JPL Small-Body Database Query API</a> (NASA/JPL-Caltech), consulta del 4 de diciembre de 2026; elementos planetarios de E. M. Standish, «Keplerian Elements for Approximate Positions of the Major Planets» (JPL).</p>
+</section>
+
+<script>
+{
+const K=0.01720209895, D2R=Math.PI/180, TAU=2*Math.PI;
+const GR={
+ 1:{n:'Cinturón principal',c:'#d8b07a',s:1.3,al:.65,x:'muestra de 31 000 de ~1,5 millones'},
+ 2:{n:'Clásico y resonante',c:'#7fb6ff',s:1.6,al:.85},
+ 3:{n:'Disco disperso',c:'#4f86f0',s:1.8,al:.9},
+ 4:{n:'Objetos separados',c:'#b19cff',s:2,al:.95},
+ 5:{n:'Cometas de largo periodo',c:'#7ff0d8',s:1.8,al:.85},
+ 13:{n:'Sednoides y TNO extremos',c:'#4fffc2',s:2.4,al:1},
+ 6:{n:'Cercanos a la Tierra (NEO)',c:'#ff6b5c',s:1.5,al:.8,x:'muestra de 6000 de ~43 300'},
+ 7:{n:'Cruzadores de Marte',c:'#ff9f45',s:1.4,al:.7,x:'muestra de 3000 de ~30 800'},
+ 8:{n:'Troyanos de Júpiter',c:'#f2dc5d',s:1.5,al:.8,x:'muestra de 6000 de ~16 800'},
+ 14:{n:'De Venus',c:'#f3d9a1',s:3.2,al:1,x:'temporal'},15:{n:'De la Tierra',c:'#6fb3ff',s:3.2,al:1},16:{n:'De Marte',c:'#ff7b4f',s:3.2,al:1},
+ 17:{n:'De Saturno',c:'#f0dc9c',s:3.2,al:1,x:'temporal'},18:{n:'De Urano',c:'#9fe6ea',s:3.2,al:1},19:{n:'De Neptuno',c:'#8fa6ff',s:3.2,al:1},
+ 9:{n:'Centauros',c:'#ef7fd6',s:1.8,al:.9},
+ 10:{n:'Cometas de periodo corto',c:'#5fd3f0',s:1.8,al:.9},
+ 11:{n:'Interestelares',c:'#ff3d8b',s:3.5,al:1},
+ 12:{n:'Otros sin clasificar',c:'#9aa3b5',s:1.6,al:.8}};
+const SEC=[{n:'Cinturón de asteroides',g:[1]},{n:'Cinturón de Kuiper y disco disperso',g:[2,3,4]},{n:'Nube de Oort',g:[5,13]},{n:'Fuera de los cinturones',g:[6,7,8,{n:'Troyanos de otros planetas',g:[14,15,16,17,18,19]},9,10,11,12]}];
+const on={};for(const k in GR)on[k]=true;
+// Planetas: elementos de Standish (J2000 y tasas por siglo): a,e,I,L,varpi,Omega
+const PL=[['Mercurio','#b9b2a6',3,[0.38709927,0.20563593,7.00497902,252.25032350,77.45779628,48.33076593],[0.00000037,0.00001906,-0.00594749,149472.67411175,0.16047689,-0.12534081]],
+['Venus','#f3d9a1',4,[0.72333566,0.00677672,3.39467605,181.97909950,131.60246718,76.67984255],[0.00000390,-0.00004107,-0.00078890,58517.81538729,0.00268329,-0.27769418]],
+['Tierra','#6fb3ff',4,[1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0],[0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0]],
+['Marte','#ff7b4f',3.5,[1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891],[0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343]],
+['Júpiter','#e8c49a',6,[5.20288700,0.04838624,1.30439695,34.39644051,14.72847983,100.47390909],[-0.00011607,-0.00013253,-0.00183714,3034.74612775,0.21252668,0.20469106]],
+['Saturno','#f0dc9c',5.5,[9.53667594,0.05386179,2.48599187,49.95424423,92.59887831,113.66242448],[-0.00125060,-0.00050991,0.00193609,1222.49362201,-0.41897216,-0.28867794]],
+['Urano','#9fe6ea',5,[19.18916464,0.04725744,0.77263783,313.23810451,170.95427630,74.01692503],[-0.00196176,-0.00004397,-0.00242939,428.48202785,0.40805281,0.04240589]],
+['Neptuno','#6f8dff',5,[30.06992276,0.00859048,1.77004347,-55.12002969,44.96476227,131.78422574],[0.00026291,0.00005105,0.00035372,218.45945325,-0.32241464,-0.00508664]]];
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let N=0,II,ORD=[],DW=[],DWK=new Set(),G,E,A,NN,M0,PX,PY,PZ,QX,QY,QZ,NM,CL,HH,DD,T0,HL=[],SX,SY,drawn,nd=0,idx={};
+let jd=Date.now()/864e5+2440587.5, playing=!matchMedia('(prefers-reduced-motion:reduce)').matches, dir=1;
+let az=-0.5, el=0.95, reach=120000, logS=true, sel=null, W=0,H=0,dpr=1,dirty=true;
+const orbCache=new Map();
+// Resonancias (si el programa las ha calculado): paleta por resonancia; las de orden alto comparten color
+const RSC={'J3:2':'#ff5d5d','J4:3':'#c38bff','J2:1':'#ffb347','J3:1':'#ffe24d','J5:2':'#7dff7a','J7:3':'#4de1ff','J4:1':'#ffffff',
+ 'N3:2':'#ff5d5d','N2:1':'#ffb347','N5:2':'#ffe24d','N7:4':'#7dff7a','N5:3':'#4de1ff','N4:3':'#c38bff','N3:1':'#ff7fd0','N5:4':'#ffa0a0'};
+const RSN={'J3:2':'familia de Hilda','J4:3':'Thule','J2:1':'hueco de Kirkwood','J3:1':'hueco de Kirkwood','J5:2':'hueco de Kirkwood','J7:3':'hueco de Kirkwood','J4:1':'borde interior del cinturón','N3:2':'plutinos','N2:1':'twotinos'};
+// Nube de Oort: grupos 5 (cometas de largo periodo) y 13 (sednoides); sin ellos no se dibuja nada de la nube
+const OORT=new Set([5,13]),oortOn=()=>on[5]||on[13];let EXT=200,oortAntes=true;
+function extension(){let m=31;const o=[0,0,0];for(const gk of ORD){if(!on[gk]||OORT.has(gk))continue;const L=idx[gk];
+  for(let j=0;j<L.length;j++){const k=L[j];if(E[k]>=1)continue;posObj(k,jd,o);const r=Math.hypot(o[0],o[1],o[2]);if(r>m)m=r}}return m*1.08}
+function cambioPoblaciones(){const oo=oortOn();if(!oo){EXT=extension();if(oortAntes||reach>EXT)zoomTo(EXT)}oortAntes=oo}
+// Masa (kg) y radio medio (km) de los planetas enanos y candidatos, con su procedencia
+const MT=5.97217e24,RT=6371.0;
+// Planetas: masa (kg) y radio medio (km), JPL «Planetary Physical Parameters»
+const PLF={'Mercurio':[3.30103e23,2439.4],'Venus':[4.86731e24,6051.8],'Tierra':[5.97217e24,6371.0],'Marte':[6.41691e23,3389.5],
+ 'Júpiter':[1.898125e27,69911],'Saturno':[5.68317e26,58232],'Urano':[8.68099e25,25362],'Neptuno':[1.024092e26,24622]};
+const DWF={Ceres:[9.384e20,469.7,'Masa y radio medidos por la sonda Dawn.'],
+ 'Plutón':[1.30246e22,1188.3,'Masa de la órbita de Caronte y radio de la sonda New Horizons (JPL).'],
+ Haumea:[4.006e21,798,'Haumea es un elipsoide de unos 2322 × 1704 × 1026 km (ocultación de 2017, Ortiz et al.); el radio es el de la esfera de igual volumen. Masa de las órbitas de sus satélites (Ragozzine y Brown 2009).'],
+ Makemake:[2.69e21,715,'Masa preliminar a partir de la órbita de su satélite MK2, que incluye la del satélite (Bamberger 2025, aún sin revisión por pares). Radio de Brown (2013).'],
+ Eris:[1.638e22,1163,'Masa de la órbita de Disnomia (Holler et al. 2021), descontada la del satélite; radio de la ocultación de 2010 (Sicardy et al. 2011).'],
+ Gonggong:[1.75e21,615,'Masa del sistema con su satélite Xiangliu, a partir de su órbita (Kiss et al. 2019).'],
+ Quaoar:[1.21e21,547,'Radio de la esfera de igual volumen según 14 años de ocultaciones (Margoti et al. 2026); masa deducida de su densidad (1,76 g/cm³), medida con la órbita de Weywot, y de ese volumen.'],
+ Orcus:[5.48e20,455,'Masa a partir de la órbita de Vanth, descontada la del satélite (sistema: 6,35 × 10²⁰ kg, Grundy et al. 2019); diámetro medido con ALMA (Brown y Butler 2018).'],
+ Sedna:[null,497,'Masa desconocida: no tiene satélites, que son el modo de medirla. Diámetro de 995 ± 80 km con el telescopio espacial Herschel (Pál et al. 2012).']};
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const cient=x=>{const e=Math.floor(Math.log10(x)),m=x/Math.pow(10,e);return m.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' × 10'+String(e).split('').map(c=>SUP[c]).join('')};
+const sig=x=>x.toLocaleString('es-ES',{minimumSignificantDigits:3,maximumSignificantDigits:3});
+let RS=null,RSI=null,RSK=[],RSL={},rsOn={},PF={};
+function rotPQ(i,O,w){const ci=Math.cos(i),si=Math.sin(i),cO=Math.cos(O),sO=Math.sin(O),cw=Math.cos(w),sw=Math.sin(w);
+ return [cw*cO-sw*sO*ci,cw*sO+sw*cO*ci,sw*si,-sw*cO-cw*sO*ci,-sw*sO+cw*cO*ci,cw*si]}
+function kepE(M,e){M=((M%TAU)+TAU)%TAU;if(M>Math.PI)M-=TAU;let x=e>.8?Math.sign(M||1)*Math.PI:M;
+ for(let j=0;j<12;j++){const d=(x-e*Math.sin(x)-M)/(1-e*Math.cos(x));x-=d;if(Math.abs(d)<1e-9)break}return x}
+function kepH(M,e){let x=Math.asinh(M/e);for(let j=0;j<30;j++){const d=(e*Math.sinh(x)-x-M)/(e*Math.cosh(x)-1);x-=d;if(Math.abs(d)<1e-9)break}return x}
+// coordenadas en el plano orbital
+function inPlane(e,a,n,m0,dt,o){
+ if(e<1){const x=kepE(m0+n*dt,e);o[0]=a*(Math.cos(x)-e);o[1]=a*Math.sqrt(1-e*e)*Math.sin(x)}
+ else if(e>1){const x=kepH(n*(dt-m0),e);o[0]=a*(e-Math.cosh(x));o[1]=a*Math.sqrt(e*e-1)*Math.sinh(x)}
+ else{const w=1.5*K*(dt-m0)/Math.sqrt(2*a*a*a),y=Math.cbrt(w+Math.sqrt(w*w+1)),s=y-1/y;o[0]=a*(1-s*s);o[1]=2*a*s}}
+const tmp=[0,0];
+function posObj(k,t,o){inPlane(E[k],A[k],NN[k],M0[k],t-T0,tmp);const x=tmp[0],y=tmp[1];
+ o[0]=x*PX[k]+y*QX[k];o[1]=x*PY[k]+y*QY[k];o[2]=x*PZ[k]+y*QZ[k]}
+function plEl(p,t){const T=(t-2451545)/36525,v=p[3].map((x,j)=>x+p[4][j]*T);
+ const a=v[0],e=v[1],w=(v[4]-v[5])*D2R,M=(v[3]-v[4])*D2R;return {a,e,i:v[2],O:v[5],w:v[4]-v[5],M,pq:rotPQ(v[2]*D2R,v[5]*D2R,w)}}
+function posPl(p,t,o){const q=plEl(p,t),x=kepE(q.M,q.e),X=q.a*(Math.cos(x)-q.e),Y=q.a*Math.sqrt(1-q.e*q.e)*Math.sin(x),r=q.pq;
+ o[0]=X*r[0]+Y*r[3];o[1]=X*r[1]+Y*r[4];o[2]=X*r[2]+Y*r[5];return q}
+// proyección
+let ca,sa,ce,se,zoom;
+const g=r=>logS?Math.log10(1+r/0.15):r;
+function setView(){ca=Math.cos(az);sa=Math.sin(az);ce=Math.cos(el);se=Math.sin(el);zoom=Math.min(W,H)*0.46/g(reach)}
+const P=[0,0];
+function proj(x,y,z){const r=Math.hypot(x,y,z),f=r>0?g(r)/r*zoom:0;x*=f;y*=f;z*=f;
+ const x1=x*ca+y*sa,y1=-x*sa+y*ca;P[0]=W/2+x1;P[1]=H/2-(y1*se+z*ce);return P}
+function size(){const b=cv.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=b.width;H=b.height;cv.width=W*dpr;cv.height=H*dpr;dirty=true}
+new ResizeObserver(size).observe(cv);
+function orbitPts(key,fn){if(orbCache.has(key))return orbCache.get(key);const p=fn();orbCache.set(key,p);return p}
+function objOrbit(k){return orbitPts(k,()=>{const e=E[k],a=A[k],o=[],pq=[PX[k],PY[k],PZ[k],QX[k],QY[k],QZ[k]];let pts=[];
+ if(e<1){for(let j=0;j<=360;j++){const x=j/360*TAU;pts.push([a*(Math.cos(x)-e),a*Math.sqrt(1-e*e)*Math.sin(x)])}}
+ else if(e>1){const q=a*(e-1),R=Math.max(400,4*q),hm=Math.acosh((R/a+1)/e);for(let j=0;j<=240;j++){const x=-hm+2*hm*j/240;pts.push([a*(e-Math.cosh(x)),a*Math.sqrt(e*e-1)*Math.sinh(x)])}}
+ else{const S=Math.sqrt(Math.max(400,4*a)/a-1);for(let j=0;j<=240;j++){const s=-S+2*S*j/240;pts.push([a*(1-s*s),2*a*s])}}
+ return pts.map(([x,y])=>[x*pq[0]+y*pq[3],x*pq[1]+y*pq[4],x*pq[2]+y*pq[5]])})}
+function plOrbit(i,t){const q=plEl(PL[i],t),r=q.pq,pts=[];for(let j=0;j<=240;j++){const x=j/240*TAU,X=q.a*(Math.cos(x)-q.e),Y=q.a*Math.sqrt(1-q.e*q.e)*Math.sin(x);pts.push([X*r[0]+Y*r[3],X*r[1]+Y*r[4],X*r[2]+Y*r[5]])}return pts}
+function path(pts){ctx.beginPath();pts.forEach((p,j)=>{proj(p[0],p[1],p[2]);j?ctx.lineTo(P[0],P[1]):ctx.moveTo(P[0],P[1])})}
+function ring(r){ctx.beginPath();for(let j=0;j<=128;j++){const a=j/128*TAU;proj(r*Math.cos(a),r*Math.sin(a),0);j?ctx.lineTo(P[0],P[1]):ctx.moveTo(P[0],P[1])}}
+const o3=[0,0,0];
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);setView();
+ const showR=$('oRg').checked,showO=$('oPl').checked,showL=$('oLb').checked,showD=$('oDw').checked;
+ ctx.font='12px Inter,sans-serif';
+ const oo=oortOn();
+ if(showR){ // región teórica de Oort, solo con alguna población de la nube activada
+  if(oo){ctx.fillStyle='rgba(127,240,216,.06)';ring(100000);ring(2000);ctx.fill('evenodd')}
+  ctx.strokeStyle='rgba(154,163,192,.22)';ctx.lineWidth=1;ctx.fillStyle='rgba(154,163,192,.75)';
+  for(const r of (oo?[1,10,100,1000,10000,100000]:EXT>300?[1,10,100,1000]:[1,10,100])){ring(r);ctx.stroke();proj(r*Math.cos(-az+0.3),r*Math.sin(-az+0.3),0);
+   if(P[0]>0&&P[0]<W&&P[1]>0&&P[1]<H)ctx.fillText(r.toLocaleString('es-ES')+' ua',P[0]+4,P[1]-4)}
+  if(oo){proj(30000*Math.cos(-az-1.2),30000*Math.sin(-az-1.2),0);if(P[0]>0&&P[0]<W-160&&P[1]>14&&P[1]<H){ctx.fillStyle='rgba(127,240,216,.8)';ctx.fillText('Nube de Oort (región teórica)',P[0],P[1])}}}
+ // Sol
+ const sg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,14);sg.addColorStop(0,'#fff6d0');sg.addColorStop(.35,'#ffcf6b');sg.addColorStop(1,'rgba(255,170,40,0)');
+ ctx.fillStyle=sg;ctx.beginPath();ctx.arc(W/2,H/2,14,0,TAU);ctx.fill();
+ if(showO){ctx.lineWidth=1;PL.forEach((p,i)=>{ctx.strokeStyle=p[1]+'66';path(plOrbit(i,jd));ctx.stroke()});
+  for(const k of HL)if(on[G[k]]&&!(showD&&DWK.has(k))){ctx.strokeStyle=GR[G[k]].c+'55';path(objOrbit(k));ctx.stroke()}
+  if(showD){ctx.strokeStyle='rgba(255,233,184,.55)';ctx.lineWidth=1.2;for(const w of DW){if(!oo&&OORT.has(G[w.k]))continue;path(objOrbit(w.k));ctx.stroke()}ctx.lineWidth=1}}
+ // cuerpos menores
+ nd=0;let vis=0,nOc=0;const showRs=RS&&$('oRs').checked,lim=dpf>0?SALTO/dpf:Infinity,rapido=k=>E[k]<1&&NN[k]>lim;
+ for(const gk of ORD){if(!on[gk])continue;const L=idx[gk],c=GR[gk],s=c.s;ctx.fillStyle=c.c;ctx.globalAlpha=c.al;
+  if(showRs&&$('oRd').checked)ctx.globalAlpha=c.al*.18;
+  for(let j=0;j<L.length;j++){const k=L[j];if(rapido(k)){nOc++;continue}posObj(k,jd,o3);proj(o3[0],o3[1],o3[2]);const x=P[0],y=P[1];
+   if(x<-2||y<-2||x>W+2||y>H+2)continue;ctx.fillRect(x-s/2,y-s/2,s,s);SX[k]=x;SY[k]=y;drawn[nd++]=k}vis+=L.length}
+ ctx.globalAlpha=1;
+ if(showRs){let nr=0;for(const key of RSK){if(!rsOn[key])continue;const L=RSL[key];ctx.fillStyle=RSC[key]||'#e8ebf5';
+  for(let j=0;j<L.length;j++){const k=L[j];if(rapido(k))continue;posObj(k,jd,o3);proj(o3[0],o3[1],o3[2]);const x=P[0],y=P[1];
+   if(x<-3||y<-3||x>W+3||y>H+3)continue;ctx.beginPath();ctx.arc(x,y,2.2,0,TAU);ctx.fill();SX[k]=x;SY[k]=y;drawn[nd++]=k}nr+=L.length}
+  $('rsm').textContent=nr.toLocaleString('es-ES')+' cuerpos resonantes resaltados'}
+ if(showL){ctx.fillStyle='rgba(232,235,245,.85)';for(const k of HL)if(on[G[k]]&&!(sel&&sel.k===k)&&!(showD&&DWK.has(k))&&!rapido(k)){posObj(k,jd,o3);proj(o3[0],o3[1],o3[2]);
+  if(P[0]<0||P[1]<0||P[0]>W||P[1]>H)continue;ctx.strokeStyle=GR[G[k]].c;ctx.beginPath();ctx.arc(P[0],P[1],3.5,0,TAU);ctx.stroke();ctx.fillText(NM[k],P[0]+6,P[1]+4)}}
+ if(showD)for(const w of DW){const k=w.k;if(!oo&&OORT.has(G[k]))continue;if(rapido(k))continue;posObj(k,jd,o3);proj(o3[0],o3[1],o3[2]);if(P[0]<0||P[1]<0||P[0]>W||P[1]>H)continue;SX[k]=P[0];SY[k]=P[1];drawn[nd++]=k;
+  ctx.beginPath();ctx.arc(P[0],P[1],4.5,0,TAU);if(w.o){ctx.fillStyle='#ffe9b8';ctx.fill()}ctx.strokeStyle='#ffe9b8';ctx.lineWidth=1.5;ctx.stroke();ctx.lineWidth=1;
+  if(showL&&!(sel&&sel.k===k)){ctx.fillStyle='#ffe9b8';ctx.font='600 12px Inter,sans-serif';ctx.fillText(w.n,P[0]+8,P[1]+4);ctx.font='12px Inter,sans-serif'}}
+ // planetas
+ let plOc=[];PL.forEach((p,i)=>{const q=posPl(p,jd,o3);if(TAU/(Math.pow(q.a,1.5)*365.25)*dpf>SALTO){plOc.push(p[0]);ctx.strokeStyle=p[1];ctx.lineWidth=2.2;ctx.globalAlpha=.8;path(plOrbit(i,jd));ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;
+   proj(o3[0],o3[1],o3[2]);p.sx=P[0];p.sy=P[1];if(showL){ctx.fillStyle='#fff';ctx.font='600 12px Inter,sans-serif';ctx.fillText(p[0],P[0]+p[2]+4,P[1]-p[2]-2);ctx.font='12px Inter,sans-serif'}return}
+  proj(o3[0],o3[1],o3[2]);ctx.fillStyle=p[1];ctx.beginPath();ctx.arc(P[0],P[1],p[2],0,TAU);ctx.fill();p.sx=P[0];p.sy=P[1];
+  if(showL){ctx.fillStyle='#fff';ctx.font='600 12px Inter,sans-serif';ctx.fillText(p[0],P[0]+p[2]+4,P[1]-p[2]-2);ctx.font='12px Inter,sans-serif'}});
+ // selección
+ if(sel!=null){ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;
+  if(sel.p!=null){path(plOrbit(sel.p,jd));ctx.stroke();posPl(PL[sel.p],jd,o3)}else{path(objOrbit(sel.k));ctx.stroke();posObj(sel.k,jd,o3)}
+  proj(o3[0],o3[1],o3[2]);ctx.beginPath();ctx.arc(P[0],P[1],7,0,TAU);ctx.stroke();ctx.fillStyle='#fff';ctx.font='600 13px Inter,sans-serif';
+  ctx.fillText(sel.p!=null?PL[sel.p][0]:NM[sel.k],P[0]+10,P[1]-8);info()}
+ $('fecha').textContent=fmtDate(jd);$('vis').textContent=vis.toLocaleString('es-ES')+' cuerpos menores activos'+(nOc||plOc.length?'. A esta velocidad darían más de una sexta parte de vuelta entre dos fotogramas y, por el salto, parecería que giran hacia atrás: '+(plOc.length?plOc.join(', ')+' se muestran con su órbita resaltada'+(nOc?' y ':''):'')+(nOc?nOc.toLocaleString('es-ES')+' cuerpos menores no se dibujan':'')+'.':'');dirty=false}
+function fmtDate(t){const d=new Date((t-2440587.5)*864e5);if(isNaN(d))return '—';const v=playing?Math.pow(10,+$('spd').value):0;
+ if(v>=180)return 'Año '+d.getUTCFullYear();
+ return d.toLocaleDateString('es-ES',v>=8?{month:'long',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}
+const f=(x,n)=>x==null||!isFinite(x)?'—':x.toLocaleString('es-ES',{maximumFractionDigits:n});
+function info(){const b=$('info');b.style.display='block';let rows,title,pop,note='';
+ if(sel.p!=null){const q=plEl(PL[sel.p],jd);posPl(PL[sel.p],jd,o3);title=PL[sel.p][0];pop='Planeta';
+  rows=[['Semieje mayor a',f(q.a,3)+' ua'],['Excentricidad e',f(q.e,4)],['Inclinación i',f(q.i,2)+'°'],['Periodo',f(Math.pow(q.a,1.5),2)+' años']];
+  const [m,R]=PLF[title];rows.push(['Masa (Tierra = 1)',sig(m/MT)],['Masa',cient(m)+' kg'],['Radio medio (Tierra = 1)',sig(R/RT)],['Radio medio',f(R,0)+' km'],['Distancia al Sol hoy',f(Math.hypot(...o3),3)+' ua']);
+  note='Masa y radio medio volumétrico del JPL (Planetary Physical Parameters). Tierra: '+cient(MT)+' kg y 6371 km.'}
+ else{const k=sel.k,e=E[k],a=A[k],q=e<1?a*(1-e):e>1?a*(e-1):a;posObj(k,jd,o3);title=NM[k];pop=G[k]>=14?CL[k].charAt(0).toUpperCase()+CL[k].slice(1):GR[G[k]].n+' · clase '+CL[k];
+  rows=[['Semieje mayor a',e<1?f(a,a>100?0:3)+' ua':'hiperbólica'],['Excentricidad e',f(e,4)],['Inclinación i',f(II[k],2)+'°'],
+   ['Perihelio q',f(q,3)+' ua'],['Afelio Q',e<1?f(a*(1+e),a>100?0:3)+' ua':'—'],['Periodo',e<1?f(Math.pow(a,1.5),a>1000?0:2)+' años':'no ligada'],
+   ['Magnitud absoluta H',f(HH[k],2)],['Diámetro',DD[k]?f(DD[k],1)+' km':'—'],['Distancia al Sol hoy',f(Math.hypot(...o3),2)+' ua']];
+  const w=DW.find(w=>w.k===k);if(w)pop=(w.o?'Planeta enano reconocido por la UAI':'Candidato a planeta enano')+' · '+pop;
+  const fz=w&&DWF[w.n];if(fz){const [m,R,txt]=fz;rows.splice(rows.findIndex(r=>r[0]==='Diámetro'),1,
+    ['Masa (Tierra = 1)',m?sig(m/MT):'desconocida'],['Masa',m?cient(m)+' kg':'—'],['Radio medio (Tierra = 1)',sig(R/RT)],['Radio medio',f(R,0)+' km']);
+   note=txt+' Tierra: '+cient(MT)+' kg y 6371 km.'}
+  if(e>=1)note='Órbita no ligada: el objeto atraviesa el sistema solar una sola vez.';else if(a>1000)note='Su afelio alcanza la región de la nube de Oort.';
+  const r=RS&&RS.get(k);if(r){const pl=r[0]==='J'?'Júpiter':'Neptuno',sub=r[0]==='J'?'J':'N',ext=r[0]==='J'?'λ'+sub:'λ',int=r[0]==='J'?'λ':'λ'+sub;
+   rows.splice(rows.length-1,0,['Resonancia',r[1]+':'+r[2]+' con '+pl]);
+   note=(note?note+' ':'')+'Está en la resonancia '+r[1]+':'+r[2]+' con '+pl+(RSN[r[0]+r[1]+':'+r[2]]?' ('+RSN[r[0]+r[1]+':'+r[2]]+')':'')+': su ángulo resonante φ = '+r[1]+ext+' − '+(r[2]===1?'':r[2])+int+' − '+(r[1]-r[2]===1?'':(r[1]-r[2]))+'ϖ libra en torno a '+r[3]+'° con una amplitud de ±'+r[4]+'° en la integración de '+(RSI?RSI.duracion[pl].toLocaleString('es-ES'):'')+' años.'}}
+ const key=sel.p!=null?'p'+sel.p:'k'+sel.k,dist=rows[rows.length-1][1];if(key===infoKey){$('idist').textContent=dist;return}infoKey=key;
+ b.innerHTML='<button class="x" id="infx" aria-label="Cerrar la ficha" title="Cerrar">×</button><b>'+esc(title)+'</b><div class="note">'+esc(pop)+'</div><table>'+rows.map((r,j)=>'<tr><td>'+esc(r[0])+'</td><td'+(j===rows.length-1?' id="idist"':'')+'>'+esc(r[1])+'</td></tr>').join('')+'</table>'+(note?'<div class="note">'+esc(note)+'</div>':'')+'<div class="row" style="margin-top:8px"><button class="btn" id="unsel">Quitar selección</button></div>';
+ $('unsel').onclick=$('infx').onclick=()=>{sel=null;infoKey=null;b.style.display='none';dirty=true}}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;infoKey=null;$('info').style.display='none';dirty=true}});
+let infoKey=null;
+// controles
+function spdTxt(){const d=Math.pow(10,+$('spd').value);$('spdv').textContent=(d<1?f(d*24,1)+' horas':d<60?f(d,1)+(f(d,1)==='1'?' día':' días'):d<730?f(d/30.44,1)+' meses':f(d/365.25,1)+' años')+' por segundo'}
+$('spd').oninput=spdTxt;spdTxt();
+const syncPlay=()=>{$('play').textContent=playing?'Pausa':'Reproducir';$('play').setAttribute('aria-pressed',playing)};syncPlay();
+$('play').onclick=()=>{playing=!playing;syncPlay()};
+$('rev').onclick=()=>{dir=-dir;$('rev').setAttribute('aria-pressed',dir<0)};
+$('hoy').onclick=()=>{jd=Date.now()/864e5+2440587.5;dirty=true};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reach=+b.dataset.r;if(reach>1000&&!oortOn()){EXT=extension();reach=EXT}dirty=true});
+$('cen').onclick=()=>{el=Math.PI/2;dirty=true};$('obl').onclick=()=>{el=0.95;dirty=true};
+$('log').onclick=()=>{logS=!logS;$('log').setAttribute('aria-pressed',logS);dirty=true};
+['oPl','oLb','oRg','oDw'].forEach(i=>$(i).onchange=()=>dirty=true);
+// gestos
+const ptr=new Map();let moved=0,pinch0=0,reach0=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;
+ if(ptr.size===2){const [a,b]=[...ptr.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);reach0=reach}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];
+ ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0)zoomTo(reach0*pinch0/d);moved+=9;return}
+ moved+=Math.abs(dx)+Math.abs(dy);az-=dx*0.006;el=Math.max(-Math.PI/2,Math.min(Math.PI/2,el+dy*0.006));dirty=true});
+const up=e=>{if(ptr.size===1&&moved<6)pick(e);ptr.delete(e.pointerId);if(ptr.size<2)pinch0=0};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);pinch0=0});
+function zoomTo(r){reach=Math.max(0.5,Math.min(300000,r));dirty=true}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(logS?Math.pow(10,Math.log10(1+reach/0.15)*Math.exp(e.deltaY*0.0012))*0.15-0.15:reach*Math.exp(e.deltaY*0.0015))},{passive:false});
+function pick(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=144;
+ PL.forEach((p,i)=>{const d=(p.sx-x)**2+(p.sy-y)**2;if(d<bd+p[2]*p[2]){bd=d;best={p:i}}});
+ for(let j=0;j<nd;j++){const k=drawn[j],d=(SX[k]-x)**2+(SY[k]-y)**2;if(d<bd){bd=d;best={k}}}
+ sel=best;if(!sel)$('info').style.display='none';dirty=true}
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯʻ']/g,'').toLowerCase();
+$('sf').onsubmit=e=>{e.preventDefault();const q=norm($('sq').value.trim());$('smsg').textContent='';if(!q)return;
+ const pi=PL.findIndex(p=>norm(p[0])===q);if(pi>=0){sel={p:pi};dirty=true;return}
+ let k=HL.find(k=>norm(NM[k]).includes(q));if(k==null)for(let j=0;j<N;j++)if(norm(NM[j]).includes(q)){k=j;break}
+ if(k==null){$('smsg').textContent='No se ha encontrado ese objeto en los datos cargados.';return}
+ on[G[k]]=true;syncChecks();sel={k};const r=E[k]<1?A[k]*(1+E[k]):60;if(r>reach)zoomTo(Math.min(r*1.2,300000));dirty=true};
+const fl=g=>g.flatMap(x=>typeof x==='object'?x.g:[x]), cnt=g=>fl(g).reduce((t,x)=>t+(idx[x]?idx[x].length:0),0).toLocaleString('es-ES');
+function tri(c,g){const n=g.filter(x=>on[x]).length;c.checked=n===g.length;c.indeterminate=n>0&&n<g.length}
+function syncChecks(){document.querySelectorAll('[data-g]').forEach(c=>c.checked=on[c.dataset.g]);
+ document.querySelectorAll('[data-s]').forEach(c=>tri(c,fl(SEC[c.dataset.s].g)));
+ document.querySelectorAll('[data-t]').forEach(c=>tri(c,c.dataset.t.split(',').map(Number)))}
+const rowG=x=>'<label class="chk"><input type="checkbox" data-g="'+x+'" checked><span class="sw" style="background:'+GR[x].c+'"></span><span>'+esc(GR[x].n)+(GR[x].x?'<br><span class="cnt" style="padding:0;white-space:normal">'+esc(GR[x].x)+'</span>':'')+'</span><span class="cnt">'+(idx[x]?idx[x].length:0).toLocaleString('es-ES')+'</span></label>';
+const rowT=t=>'<label class="chk"><input type="checkbox" data-t="'+t.g.join(',')+'" checked><span class="sw" style="background:conic-gradient('+t.g.map(x=>GR[x].c).join(',')+')"></span><span>'+esc(t.n)+'</span><span class="cnt">'+cnt(t.g)+'</span></label><div class="sub">'+t.g.map(rowG).join('')+'</div>';
+function buildGroups(){$('grp').innerHTML=SEC.map((s,i)=>'<div class="sec"><label class="chk"><input type="checkbox" data-s="'+i+'" checked>'+esc(s.n)+'<span class="cnt">'+cnt(s.g)+'</span></label>'+
+ (s.g.length>1||GR[s.g[0]].x?'<div class="sub">'+s.g.map(x=>typeof x==='object'?rowT(x):rowG(x)).join('')+'</div>':'')+'</div>').join('');
+ document.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{fl(SEC[c.dataset.s].g).forEach(x=>on[x]=c.checked);syncChecks();cambioPoblaciones();dirty=true});
+ document.querySelectorAll('[data-t]').forEach(c=>c.onchange=()=>{c.dataset.t.split(',').forEach(x=>on[x]=c.checked);syncChecks();cambioPoblaciones();dirty=true});
+ document.querySelectorAll('[data-g]').forEach(c=>c.onchange=()=>{on[c.dataset.g]=c.checked;syncChecks();cambioPoblaciones();dirty=true});
+ $('dl').innerHTML=PL.map(p=>p[0]).concat(HL.map(k=>NM[k])).map(n=>'<option value="'+esc(n)+'">').join('')}
+let last=performance.now();
+// días que avanza el reloj entre dos fotogramas (suavizado): si un cuerpo da más de 1/6 de vuelta en ese tiempo,
+// su salto engaña (puede parecer que gira hacia atrás) y no se dibuja como punto
+let dtS=1/60,dpf=0;const SALTO=TAU/6;
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(N&&playing){const v=Math.pow(10,+$('spd').value);dtS=dtS*.9+dt*.1;dpf=v*dtS;jd+=dir*v*dt;dirty=true}else dpf=0;if(N&&dirty)draw();requestAnimationFrame(loop)}
+async function getData(){
+ try{const res=await fetch('datos.json');if(!res.ok)throw 0;const rd=res.body.getReader(),ch=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('load').textContent='Cargando elementos orbitales… '+(got/1048576).toLocaleString('es-ES',{maximumFractionDigits:1})+' MB de unos 4,2 MB'}
+  return JSON.parse(await new Blob(ch).text())}
+ catch(_){ // abierta como fichero local: los datos vienen en datos.js
+  return new Promise((ok,ko)=>{const s=document.createElement('script');s.src='datos.js';s.onload=()=>ok(window.DATOS_ORBITAS);s.onerror=()=>ko(new Error('no se encuentra datos.json ni datos.js'));document.body.appendChild(s)})}}
+async function load(){
+ const d=await getData();N=d.g.length;T0=d.t0;
+ const F=()=>new Float64Array(N);G=new Int16Array(N);E=F();II=F();A=F();NN=F();M0=F();PX=F();PY=F();PZ=F();QX=F();QY=F();QZ=F();SX=new Float32Array(N);SY=new Float32Array(N);drawn=new Int32Array(N);
+ NM=d.n;CL=d.cl;HH=d.H;DD=d.D;HL=d.hl;const L={};
+ for(let k=0;k<N;k++){let gk=d.g[k];if(gk===5&&d.cl[k]==='TNO')gk=13;if(gk===14)gk=14+['Venus','la Tierra','Marte','Saturno','Urano','Neptuno'].findIndex(p=>d.cl[k].includes(' '+p+' '));G[k]=gk;II[k]=d.i[k];const e=d.e[k],q=d.q[k];E[k]=e;
+  const a=e<1?q/(1-e):e>1?q/(e-1):q;A[k]=a;NN[k]=K/Math.pow(a,1.5);M0[k]=e<1?d.M[k]*D2R:d.M[k];
+  const r=rotPQ(d.i[k]*D2R,d.O[k]*D2R,d.w[k]*D2R);PX[k]=r[0];PY[k]=r[1];PZ[k]=r[2];QX[k]=r[3];QY[k]=r[4];QZ[k]=r[5];(L[gk]=L[gk]||[]).push(k)}
+ const DWN={'1':['Ceres',1],'134340':['Plutón',1],'136108':['Haumea',1],'136472':['Makemake',1],'136199':['Eris',1],'225088':['Gonggong',0],'50000':['Quaoar',0],'90482':['Orcus',0],'90377':['Sedna',0]};
+ for(const k of HL){const w=DWN[NM[k].split(' ')[0]];if(w){DW.push({k,n:w[0],o:w[1]});DWK.add(k)}}
+ for(const gk of [1,7,8,6,12,9,10,2,3,4,5,13,14,15,16,17,18,19,11])if(L[gk]){idx[gk]=Int32Array.from(L[gk]);ORD.push(gk)}
+ PF=d.pf||{};
+ if(d.rs&&d.rs.length){RS=new Map();RSI=d.rsi;const LL={};
+  for(const [k,p,j,q,c,amp] of d.rs){RS.set(k,[p,j,q,c,amp]);const key=p+j+':'+q;(LL[key]=LL[key]||[]).push(k)}
+  RSK=Object.keys(LL).sort((x,y)=>x[0]===y[0]?LL[y].length-LL[x].length:(x[0]==='J'?-1:1));RSK.forEach(key=>{RSL[key]=Int32Array.from(LL[key]);rsOn[key]=true});buildRes()}
+ buildGroups();$('load').remove();dirty=true}
+function buildRes(){$('rsBox').hidden=false;const row=key=>{const n=RSN[key[0]+key.slice(1)];return '<label class="chk"><input type="checkbox" data-rs="'+key+'" checked><span class="sw" style="background:'+(RSC[key]||'#e8ebf5')+'"></span><span>'+key.slice(1)+(n?' <span class="cnt" style="padding:0">'+esc(n)+'</span>':'')+'</span><span class="cnt">'+RSL[key].length.toLocaleString('es-ES')+'</span></label>'};
+ $('rsl').innerHTML=['J','N'].map(p=>{const ks=RSK.filter(k=>k[0]===p);return ks.length?'<div class="sec"><label class="chk"><input type="checkbox" data-rp="'+p+'" checked><span style="font-weight:600">Todas las de '+(p==='J'?'Júpiter':'Neptuno')+'</span><span class="cnt">'+ks.reduce((t,k)=>t+RSL[k].length,0).toLocaleString('es-ES')+'</span></label><div class="sub">'+ks.map(row).join('')+'</div></div>':''}).join('')+
+  '<div class="note" style="color:var(--mute);font-size:12px">Cuerpos cuyo ángulo resonante libra en una integración de '+RSI.duracion['Júpiter'].toLocaleString('es-ES')+' años (asteroides) y '+RSI.duracion['Neptuno'].toLocaleString('es-ES')+' años (Kuiper), calculada el '+new Date(RSI.fecha).toLocaleDateString('es-ES',{timeZone:'UTC'})+'. Debajo de la animación, los histogramas del semieje mayor.</div>';
+ $('rsDur').textContent=RSI.duracion['Júpiter'].toLocaleString('es-ES')+' años para los asteroides y '+RSI.duracion['Neptuno'].toLocaleString('es-ES')+' para los transneptunianos';
+ const rsSync=()=>{document.querySelectorAll('[data-rs]').forEach(c=>c.checked=rsOn[c.dataset.rs]);
+  document.querySelectorAll('[data-rp]').forEach(c=>{const ks=RSK.filter(k=>k[0]===c.dataset.rp),n=ks.filter(k=>rsOn[k]).length;c.checked=n===ks.length;c.indeterminate=n>0&&n<ks.length})};
+ document.querySelectorAll('[data-rs]').forEach(c=>c.onchange=()=>{rsOn[c.dataset.rs]=c.checked;rsSync();dirty=true;hists()});
+ document.querySelectorAll('[data-rp]').forEach(c=>c.onchange=()=>{RSK.filter(k=>k[0]===c.dataset.rp).forEach(k=>rsOn[k]=c.checked);rsSync();dirty=true;hists()});
+ $('oRs').onchange=()=>{const v=$('oRs').checked;$('rsx').hidden=!v;$('rsSec').hidden=!v;if(v)hists();dirty=true};
+ $('oRd').onchange=()=>dirty=true}
+// Histogramas del semieje mayor con las resonancias
+function hist(id,lo,hi,bw,sel,pl,peso){const c=$(id),b=c.getBoundingClientRect();if(!b.width)return;const dp=Math.min(devicePixelRatio||1,2);c.width=b.width*dp;c.height=b.height*dp;
+ const x=c.getContext('2d');x.setTransform(dp,0,0,dp,0,0);const w=b.width,h=b.height,ml=peso?66:52,mr=14,mt=22,mb=40,nb=Math.round((hi-lo)/bw),tot=new Array(nb).fill(0),rs={};
+ for(let k=0;k<N;k++){if(E[k]>=1||!sel(k))continue;const i=Math.floor((A[k]-lo)/bw);if(i<0||i>=nb)continue;const p=peso?peso(k):1;tot[i]+=p;const r=RS.get(k);
+  if(r&&r[0]===pl){const key=pl+r[1]+':'+r[2];if(rsOn[key]){(rs[key]=rs[key]||new Array(nb).fill(0))[i]+=p}}}
+ const ym=Math.max(...tot)*1.08||1,X=a=>ml+(a-lo)/(hi-lo)*(w-ml-mr),Y=n=>h-mb-n/ym*(h-mt-mb),bwp=(w-ml-mr)/nb;
+ x.font='12px Inter,sans-serif';x.strokeStyle='#1f2640';x.fillStyle='#9aa3c0';x.lineWidth=1;
+ const st=Math.pow(10,Math.floor(Math.log10(ym/4))),sy=ym/st>20?5*st:ym/st>8?2*st:st;
+ for(let v=0;v<=ym;v+=sy){x.beginPath();x.moveTo(ml,Y(v));x.lineTo(w-mr,Y(v));x.stroke();x.textAlign='right';x.fillText(v.toLocaleString('es-ES',{maximumFractionDigits:0}),ml-6,Y(v)+4)}
+ x.textAlign='center';const sx=hi-lo>10?5:0.2;for(let v=Math.ceil(lo/sx)*sx;v<=hi+1e-9;v+=sx)x.fillText(v.toLocaleString('es-ES',{maximumFractionDigits:1}),X(v),h-mb+16);
+ x.fillText('Semieje mayor a (ua)',ml+(w-ml-mr)/2,h-6);x.save();x.translate(13,mt+(h-mt-mb)/2);x.rotate(-Math.PI/2);x.fillText(peso?'Número estimado de asteroides':'Número de cuerpos',0,0);x.restore();
+ x.fillStyle='rgba(154,163,192,.45)';tot.forEach((n,i)=>{if(n)x.fillRect(X(lo+i*bw),Y(n),Math.max(1,bwp-.3),Y(0)-Y(n))});
+ const base=new Array(nb).fill(0);for(const key of RSK){if(!rs[key])continue;x.fillStyle=RSC[key]||'#e8ebf5';rs[key].forEach((n,i)=>{if(!n)return;x.fillRect(X(lo+i*bw),Y(base[i]+n),Math.max(1,bwp-.3),Y(base[i])-Y(base[i]+n));base[i]+=n})}
+ const ap=pl==='J'?5.2029:30.07,lst=pl==='J'?[[4,1],[3,1],[5,2],[7,3],[2,1],[3,2],[4,3]]:[[5,4],[4,3],[3,2],[5,3],[7,4],[2,1],[7,3],[5,2],[8,3],[3,1]];
+ x.setLineDash([3,3]);let ultimo=-99;for(const [j,q] of lst){const a=pl==='J'?ap*Math.pow(q/j,2/3):ap*Math.pow(j/q,2/3);if(a<lo||a>hi)continue;const xx=X(a);
+  x.strokeStyle='rgba(232,235,245,.45)';x.beginPath();x.moveTo(xx,mt);x.lineTo(xx,h-mb);x.stroke();x.fillStyle=RSC[pl+j+':'+q]||'#e8ebf5';x.textAlign='center';
+  x.fillText(j+':'+q,xx,xx-ultimo<26?mt-8+12:mt-8);ultimo=xx}x.setLineDash([])}
+function hists(){if(!RS||!$('oRs').checked)return;
+ hist('hJ',2.0,4.4,0.01,k=>G[k]===1||G[k]===7||G[k]===12,'J',k=>PF[CL[k]]||1);
+ hist('hN',34,70,0.25,k=>[2,3,4,9,12,13].includes(G[k]),'N')}
+addEventListener('resize',()=>hists());
+load().catch(err=>{$('load').textContent='No se han podido cargar los datos: '+err.message});
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Origen del sistema solar: de la galaxia al cinturón de Kuiper</title>
+<meta name="claude:search" content="Página interactiva que recorre el origen del sistema solar: una galaxia espiral, una nube molecular sacudida por una supernova, el colapso en un disco y la migración de los planetas gigantes (Grand Tack) hasta formar el cinturón de asteroides y el de Kuiper. Tiene una barra de tiempo, reproducción, zoom, fondo negro y gráficas de semieje y excentricidad.">
+<style>
+  :root { --fondo:#0b0b0d; --panel:#141418; --borde:#2a2a31; --texto:#e6e4de; --tenue:#9b988f; --acento:#d9b45a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--fondo); color:var(--texto); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  header { padding:8px 16px 2px; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; }
+  header h1 { margin:0; font-size:18px; font-weight:600; }
+  header nav { width:100%; display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; }
+  header nav a { color:var(--tenue); text-decoration:none; border-bottom:1px solid transparent; }
+  header nav a:hover { color:var(--texto); border-bottom-color:var(--tenue); }
+  header nav a.activo { color:var(--acento); border-bottom-color:var(--acento); }
+  header details { font-size:12.5px; color:var(--tenue); }
+  header summary { cursor:pointer; color:#bdb9ae; }
+  header details p { margin:4px 0 2px; max-width:1100px; line-height:1.45; }
+  main { display:grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 370px); gap:12px; padding:6px 16px 8px; height: calc(100vh - var(--alto-cab, 44px)); min-height:420px; }
+  #lienzo-caja { position:relative; background:#000; border:1px solid var(--borde); border-radius:6px; overflow:hidden; flex:1 1 auto; min-height:200px; }
+  #lienzo { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; }
+  #lienzo.arrastrando { cursor:grabbing; }
+  #reloj { position:absolute; left:12px; top:10px; font-size:15px; font-weight:600; text-shadow:0 0 4px #000; pointer-events:none; }
+  #subreloj { position:absolute; left:12px; top:32px; font-size:12px; color:#c9c5bb; text-shadow:0 0 4px #000; pointer-events:none; }
+  #leyenda { position:absolute; right:10px; bottom:8px; font-size:11px; color:#c9c5bb; text-align:right; pointer-events:none; line-height:1.5; }
+  #aviso-mov { font-size:11.5px; color:#8f8b82; margin-top:4px; min-height:16px; }
+  #zoom-botones { position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:4px; }
+  #zoom-botones button { width:30px; height:28px; padding:0; font-size:15px; }
+  #info { position:absolute; pointer-events:none; background:rgba(20,20,24,.92); border:1px solid #444; border-radius:4px; padding:6px 8px; font-size:12px; display:none; max-width:260px; }
+  aside { display:flex; flex-direction:column; gap:8px; min-height:0; height:100%; overflow-y:auto; padding-right:2px; }
+  #tarjeta-texto { flex:0 0 auto; max-height:30%; overflow-y:auto; }
+  #selector { flex:0 0 auto; padding:8px 10px; }
+  #botones-graf { display:flex; flex-wrap:wrap; gap:5px; }
+  #botones-graf button { font-size:12px; padding:4px 8px; }
+  #botones-graf button:disabled { opacity:.35; cursor:default; border-color:#3a3a44; color:var(--texto); }
+  #nota-graf { margin-top:5px; }
+  .tarjeta.grafica { flex:1 1 0; min-height:144px; display:flex; flex-direction:column; padding:8px 10px; }
+  .tarjeta.grafica h2 { font-size:14px; margin-bottom:4px; }
+  .caja-graf { position:relative; flex:1 1 auto; min-height:95px; }
+  .caja-graf canvas { position:absolute; inset:0; width:100%; height:100%; }
+  details.pie summary { font-size:11px; color:#a9a59b; cursor:pointer; margin-top:3px; }
+  body.maximizada header, body.maximizada aside, body.maximizada footer { display:none; }
+  body.maximizada main { grid-template-columns: 1fr; height:100vh; padding:4px 8px; }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: 1fr; height:auto; }
+    #lienzo-caja { flex:none; aspect-ratio: 4 / 3; }
+    aside { height:auto; overflow:visible; }
+    #tarjeta-texto { max-height:none; }
+    .tarjeta.grafica { flex:none; }
+    .caja-graf { flex:none; height:210px; }
+    body.maximizada main { height:100vh; }
+    body.maximizada #lienzo-caja { flex:1 1 auto; aspect-ratio:auto; }
+  }
+  .tarjeta { background:var(--panel); border:1px solid var(--borde); border-radius:6px; padding:10px 12px; }
+  .tarjeta h2 { margin:0 0 6px; font-size:15px; font-weight:600; color:var(--acento); }
+  .tarjeta p { margin:0; font-size:13px; line-height:1.45; color:#d6d3cb; }
+  .pie-grafica { font-size:11px; color:var(--tenue); margin-top:4px; line-height:1.35; }
+  #controles { padding:6px 0 0; flex:0 0 auto; }
+  #aviso-mov { flex:0 0 auto; }
+  #izquierda { display:flex; flex-direction:column; min-height:0; height:100%; }
+  #etapas { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px; }
+  button, select { background:#1d1d23; color:var(--texto); border:1px solid #3a3a44; border-radius:4px; padding:5px 10px; font-size:13px; cursor:pointer; }
+  button:hover { border-color:#6a6a78; }
+  button.activa { border-color:var(--acento); color:var(--acento); }
+  #barra { display:flex; align-items:center; gap:10px; }
+  #tiempo { flex:1; accent-color: var(--acento); }
+  #marcas { position:relative; height:26px; margin:0 0 4px 0; font-size:10.5px; color:var(--tenue); }
+  #marcas span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  #opciones { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; margin-top:6px; color:#d6d3cb; }
+  #opciones label { cursor:pointer; white-space:nowrap; }
+  .punto { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+  #emergente { position:fixed; top:10px; right:12px; display:none; z-index:10; width:min(400px, calc(100vw - 24px)); max-height:calc(100vh - 20px); }
+  body.maximizada #emergente { right:56px; }
+  #emergente .caja { background:rgba(23,23,28,.96); border:1px solid #4a4a55; border-radius:8px; padding:14px 16px; box-shadow:0 8px 30px rgba(0,0,0,.6); max-height:calc(100vh - 20px); overflow-y:auto; }
+  #emergente h2 { margin:0 0 6px; color:var(--acento); font-size:16px; font-weight:600; }
+  #emergente p { margin:0 0 12px; font-size:14px; line-height:1.5; color:#e2dfd7; }
+  #emergente .botones { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; font-size:13px; color:#b9b5ab; }
+  #emergente button { font-size:14px; padding:7px 16px; border-color:var(--acento); color:var(--acento); }
+  /* sin maximizar: dentro de la vista, con otro estilo, para que se note que ha saltado */
+  #emergente.en-vista .caja { background:linear-gradient(180deg, rgba(58,44,16,.97), rgba(30,24,12,.97)); border:2px solid var(--acento);
+    box-shadow:0 0 0 4px rgba(217,180,90,.18), 0 10px 40px rgba(0,0,0,.7); padding:16px 20px; animation:aparecer .45s ease-out; }
+  #emergente.en-vista h2 { font-size:19px; color:#ffd77a; }
+  #emergente.en-vista h2::before { content:"● "; color:#ffd77a; }
+  #emergente.en-vista p { font-size:15px; color:#f3eddc; }
+  #emergente.en-vista button { background:var(--acento); color:#1a1408; font-weight:600; }
+  @keyframes aparecer { 0% { transform:translateY(-12px) scale(.97); opacity:0; box-shadow:0 0 0 14px rgba(217,180,90,.45); } 100% { transform:none; opacity:1; } }
+  footer { padding:10px 20px 24px; font-size:11.5px; color:var(--tenue); line-height:1.5; max-width:1300px; }
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Apartados"><a href="../index.html">← Órbitas actuales</a><a class="activo" href="index.html" aria-current="page">Origen y evolución</a></nav>
+  <h1>Origen del sistema solar: de la galaxia al cinturón de Kuiper</h1>
+  <details><summary>Cómo se usa</summary><p>Recorre con la barra de tiempo, o con «Reproducir», la historia desde una nube de la Vía Láctea hasta la disposición actual de los planetas gigantes, los asteroides y el cinturón de Kuiper. En la vista puedes acercarte con la rueda del ratón, girarla en tres dimensiones arrastrando (con la tecla de mayúsculas o el botón derecho, desplazarla) y pasar el puntero por encima de un cuerpo para ver qué es y dónde acaba; un clic lo marca en las gráficas. El doble clic vuelve a la vista desde arriba. Con «Maximizar» (o la tecla F) la simulación ocupa toda la pantalla; Esc o el mismo botón la devuelven a su tamaño. A la derecha eliges qué gráficas ver: solo se pueden activar las que tienen algo que mostrar en ese momento.</p></details>
+</header>
+<main>
+  <div id="izquierda">
+    <div id="lienzo-caja">
+      <canvas id="lienzo"></canvas>
+      <div id="reloj"></div>
+      <div id="subreloj"></div>
+      <div id="leyenda"></div>
+      <div id="zoom-botones">
+        <button id="zmas" title="Acercar">+</button>
+        <button id="zmenos" title="Alejar">−</button>
+        <button id="zauto" title="Volver a la vista automática, desde arriba">⟲</button>
+        <button id="zlado" title="Ver el disco inclinado">◢</button>
+      </div>
+      <div id="info"></div>
+    </div>
+    <div id="aviso-mov"></div>
+    <div id="controles">
+      <div id="etapas"></div>
+      <div id="barra">
+        <button id="play">▶ Reproducir</button>
+        <input type="range" id="tiempo" min="0" max="10000" value="0" step="1">
+        <select id="velocidad" title="Velocidad de reproducción">
+          <option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option><option value="4">× 4</option>
+        </select>
+        <button id="maximizar" title="La simulación ocupa toda la pantalla (tecla F; Esc para volver)">⛶ Maximizar</button>
+      </div>
+      <div id="marcas"></div>
+      <div id="opciones">
+        <label><input type="checkbox" id="o-gas" checked> Gas del disco y surcos</label>
+        <label><input type="checkbox" id="o-brazos" checked> Brazos espirales</label>
+        <label><input type="checkbox" id="o-orbitas" checked> Órbitas de los planetas</label>
+        <label><input type="checkbox" id="o-res" checked> Resonancias con Júpiter y Neptuno</label>
+        <label><input type="checkbox" id="o-S" checked> <span class="punto" style="background:#e0675a"></span>Asteroides de tipo S</label>
+        <label><input type="checkbox" id="o-C" checked> <span class="punto" style="background:#5b9be0"></span>Asteroides de tipo C</label>
+        <label><input type="checkbox" id="o-K" checked> <span class="punto" style="background:#b8b8b8"></span>Disco de Kuiper</label>
+        <label title="Círculo: cuerpos que se mantienen en la resonancia 3:2 con Júpiter (donde hoy están las Hildas). Triángulo: cuerpos que comparten la órbita de Júpiter (troyanos o en herradura)"><input type="checkbox" id="o-marcas" checked> Marcar la resonancia 3:2 y los troyanos de Júpiter</label>
+        <label title="Si está desmarcado, cada cuerpo se dibuja en la posición registrada por la simulación (salta de un registro a otro)"><input type="checkbox" id="o-mov" checked> Movimiento orbital a cámara lenta</label>
+      </div>
+    </div>
+  </div>
+  <aside>
+    <div class="tarjeta" id="tarjeta-texto"><h2 id="titulo-etapa"></h2><p id="texto-etapa"></p></div>
+    <div class="tarjeta" id="selector">
+      <div id="botones-graf"></div>
+      <div class="pie-grafica" id="nota-graf"></div>
+    </div>
+    <div class="tarjeta grafica" id="graf-gas" style="display:none">
+      <h2>Disco de gas: surcos de los planetas</h2>
+      <div class="caja-graf"><canvas id="g-gas"></canvas></div>
+      <details class="pie"><summary>Qué muestra esta gráfica</summary><div class="pie-grafica">Densidad del gas frente a la distancia al Sol (escalas logarítmicas). Discontinua: el disco sin planetas (nebulosa de masa mínima, Σ ∝ r⁻¹·⁵); continua: con el surco que abre cada gigante (Kanagawa et al. 2016-2017). En amarillo, el surco común cuando se funden los de Júpiter y Saturno.</div></details>
+    </div>
+    <div class="tarjeta grafica" id="graf-sol" style="display:none">
+      <h2>El Sol joven: brillo y actividad</h2>
+      <div class="caja-graf"><canvas id="g-sol"></canvas></div>
+      <details class="pie"><summary>Qué muestra esta gráfica</summary><div class="pie-grafica">Valores aproximados para una estrella de una masa solar. Arriba, su luminosidad respecto a la del Sol actual (modelos de Baraffe et al. 2015): al principio, contraída aún, brilla varias veces más y se va apagando hasta que llega a la secuencia principal, hacia los 40 millones de años, con un 70 % del brillo actual. Abajo, la emisión de rayos X, señal de su actividad magnética (manchas, fulguraciones, viento), respecto a la actual: entre mil y dos mil veces mayor mientras gira deprisa; la franja va de una estrella que gira despacio a una que gira deprisa (Güdel 2007; Tu et al. 2015). La franja gris marca la época con disco de gas. El eje cuenta desde las CAI; se supone que la simulación de los planetas empieza unos 2,5 millones de años después, cuando Júpiter y Saturno ya se han formado (aproximado).</div></details>
+    </div>
+    <div class="tarjeta grafica" id="graf-ae" style="display:none">
+      <h2>Semieje y excentricidad</h2>
+      <div class="caja-graf"><canvas id="g-ae"></canvas></div>
+      <details class="pie"><summary>Qué muestra esta gráfica</summary><div class="pie-grafica">Cada punto es un cuerpo menor; los círculos de color, los planetas. Franja clara: cinturón de asteroides actual (2,06–3,28 UA). Líneas punteadas: resonancias con Júpiter (3:1, 5:2, 2:1 y 3:2, en ocre) y con Neptuno (3:2, 5:3 y 2:1, en azul), que se desplazan con los planetas. Escala horizontal logarítmica.</div></details>
+    </div>
+    <div class="tarjeta grafica" id="graf-at" style="display:none">
+      <h2>Semieje de los planetas gigantes</h2>
+      <div class="caja-graf"><canvas id="g-at"></canvas></div>
+      <details class="pie"><summary>Qué muestra esta gráfica</summary><div class="pie-grafica">Distancia media al Sol de cada gigante a lo largo de la simulación (escala de tiempo logarítmica). La línea vertical marca el momento que se muestra; la discontinua, el final del gas. Si marcas un cuerpo, aparece también su semieje en gris.</div></details>
+    </div>
+  </aside>
+</main>
+
+<div id="emergente" role="dialog">
+  <div class="caja">
+    <h2 id="em-tit"></h2><p id="em-txt"></p>
+    <div class="botones"><label><input type="checkbox" id="em-pausar" checked> Detener la reproducción en cada explicación</label>
+    <button id="em-cerrar">Seguir ▶</button></div>
+  </div>
+</div>
+<footer id="pie"></footer>
+<script src="datos.js"></script>
+<script>
+"use strict";
+// =====================================================================================================
+// utilidades
+// =====================================================================================================
+const D = window.DATOS;
+function b64(s, Tipo) { const bin = atob(s); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Tipo(u8.buffer); }
+const coma = (x, d = 2) => x.toFixed(d).replace(".", ",");
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const suave = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+function semilla(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const azar = semilla(7);
+function normal() { let u = 0, v = 0; while (u === 0) u = azar(); v = azar(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function pareto(a) { return Math.pow(1 - azar(), -1 / a) - 1; }
+function gamma2(escala, k) { // suma de k exponenciales (k entero o mezcla)
+  let s = 0; const ki = Math.floor(k); for (let i = 0; i < ki; i++) s -= Math.log(1 - azar());
+  if (k > ki && azar() < k - ki) s -= Math.log(1 - azar()); return s * escala; }
+function fmtMil(t) { // t en Ma
+  if (t < 1) return `${Math.round(t * 1000)} mil años`;
+  return `${coma(t, 2)} millones de años`;
+}
+
+// =====================================================================================================
+// datos de la simulación
+// =====================================================================================================
+const M = D.meta;
+const PLAN = ["Júpiter", "Saturno", "Urano", "Neptuno"];
+const COLP = { "Júpiter": "#d08a4a", "Saturno": "#e0c060", "Urano": "#6cc4c4", "Neptuno": "#5a8de0" };
+const RADP = { "Júpiter": 6, "Saturno": 5.2, "Urano": 4.2, "Neptuno": 4.2 };
+const COLO = { S: "#e0675a", C: "#5b9be0", K: "#b8b8b8" };
+const NOMO = { S: "asteroide de tipo S (rocoso)", C: "asteroide de tipo C (carbonáceo)", K: "cuerpo del disco de Kuiper" };
+const tPl = b64(D.t_planetas, Float32Array);
+const pl = {};
+for (const n of PLAN) { pl[n] = {}; for (const k of ["a", "e", "x", "y", "varpi"]) pl[n][k] = b64(D.planetas[n][k], Float32Array); }
+const tC = b64(D.tiempos, Float32Array), iniC = b64(D.inicio, Int32Array), idsC = b64(D.ids, Int32Array), filC = b64(D.filas, Float32Array);
+const NB = D.cuerpos.nombre.length, NF = D.nf || 4;
+const orig = D.cuerpos.origen, destF = D.cuerpos.destino;
+// orientación y fase (solo para el movimiento a cámara lenta): fijas para cada cuerpo
+const wB = new Float32Array(NB), m0B = new Float32Array(NB), OmB = new Float32Array(NB);
+for (let i = 0; i < NB; i++) { wB[i] = azar() * 2 * Math.PI; m0B[i] = azar() * 2 * Math.PI; OmB[i] = azar() * 2 * Math.PI; }
+// inclina un punto del plano de la órbita: giro de ángulo inc alrededor de la línea de los nodos (ángulo Om)
+function inclinar(x, y, inc, Om) { const c = Math.cos(Om), s_ = Math.sin(Om), xr = x * c + y * s_, yr = -x * s_ + y * c;
+  const y2 = yr * Math.cos(inc), z = yr * Math.sin(inc); return [xr * c - y2 * s_, xr * s_ + y2 * c, z]; }
+const T1 = M.T1, T2 = M.T2;
+const R32 = Math.pow(2 / 3, 2 / 3); // semieje de la resonancia 3:2 con Júpiter, en unidades del de Júpiter
+
+
+function buscar(arr, t) { let lo = 0, hi = arr.length - 1; if (t <= arr[0]) return 0; if (t >= arr[hi]) return hi;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (arr[m] <= t) lo = m; else hi = m; } return lo; }
+function estadoPlaneta(n, t) {
+  const i = buscar(tPl, t), j = Math.min(i + 1, tPl.length - 1);
+  const f = j > i ? clamp((t - tPl[i]) / (tPl[j] - tPl[i]), 0, 1) : 0;
+  const P = pl[n], L = (k) => P[k][i] * (1 - f) + P[k][j] * f;
+  let dw = P.varpi[j] - P.varpi[i]; dw -= 360 * Math.round(dw / 360);
+  return { a: L("a"), e: L("e"), w: (P.varpi[i] + dw * f) * Math.PI / 180, x: P.x[i], y: P.y[i] };
+}
+function kepler(Mn, e) { let E = e < 0.8 ? Mn : Math.PI; for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - Mn) / (1 - e * Math.cos(E)); return E; }
+function posOrbita(a, e, w, Mn) { const E = kepler(((Mn % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), e);
+  const xo = a * (Math.cos(E) - e), yo = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  return [xo * Math.cos(w) - yo * Math.sin(w), xo * Math.sin(w) + yo * Math.cos(w)]; }
+
+// =====================================================================================================
+// línea de tiempo: u de 0 a 10
+// =====================================================================================================
+const ET = [
+  { id: "galaxia", u0: 0.0, u1: 1.6, boton: "Galaxia" },
+  { id: "nube", u0: 1.6, u1: 3.4, boton: "Nube y supernova" },
+  { id: "colapso", u0: 3.4, u1: 4.2, boton: "Colapso" },
+  { id: "gas", u0: 4.2, u1: 7.2, boton: "Grand Tack (con gas)" },
+  { id: "singas", u0: 7.2, u1: 10.0, boton: "Sin gas: Kuiper" },
+];
+const U_SN = 2.0, U_FRAG = 2.857;
+function etapaDe(u) { for (const e of ET) if (u < e.u1) return e; return ET[ET.length - 1]; }
+function tSim(u) { // tiempo de la simulación (Ma) para las etapas con planetas
+  if (u < 4.2) return 0;
+  if (u < 7.2) return T1 * Math.pow((u - 4.2) / 3.0, 1.8);
+  const s = clamp((u - 7.2) / 2.8, 0, 1); return T1 + (T2 - T1) * (Math.pow(10, 3 * s) - 1) / 999;
+}
+function uDeT(t) { if (t <= T1) return 4.2 + 3.0 * Math.pow(t / T1, 1 / 1.8);
+  return 7.2 + 2.8 * Math.log10(1 + 999 * (t - T1) / (T2 - T1)) / 3; }
+
+// =====================================================================================================
+// prólogo: galaxia, nube, supernova y colapso (esquemas)
+// =====================================================================================================
+const G = (() => {
+  const paso = 12 * Math.PI / 180, Rsol = 7000, R0 = 3300, tp = Math.tan(paso);
+  const angBarra = Math.log(R0 / Rsol) / tp;
+  const pts = [], col = [], tam = [];
+  const NG = 42000;
+  for (let i = 0; i < NG; i++) {
+    const k = azar(); let x, y, c, s = 0.6;
+    if (k < 0.13) { // barra
+      let xb = clamp(normal() * 1500, -4500, 4500), yb = normal() * 500 * Math.sqrt(Math.max(0, 1 - (xb / 4800) ** 2));
+      x = xb * Math.cos(angBarra) - yb * Math.sin(angBarra); y = xb * Math.sin(angBarra) + yb * Math.cos(angBarra); c = [255, 216, 150]; s = 0.8;
+    } else if (k < 0.19) { x = normal() * 550; y = normal() * 550; c = [255, 216, 150]; s = 0.8; }
+    else if (k < 0.66) { // brazos
+      const u = azar(), n = u < 0.33 ? 0 : u < 0.5 ? 1 : u < 0.83 ? 2 : 3;
+      let r = R0 + gamma2(2800, 1.6); if (r > 16000) r = R0 + azar() * (16000 - R0);
+      const th = Math.log(r / Rsol) / tp + n * Math.PI / 2 + normal() * 350 / r;
+      x = r * Math.cos(th); y = r * Math.sin(th); c = [184, 204, 255];
+      if (azar() < 0.06) { c = [255, 115, 165]; s = 1.6; }
+    } else { let r = gamma2(2600, 2); if (r > 17000) r = 3000 + azar() * 12000; const f = azar() * 2 * Math.PI; x = r * Math.cos(f); y = r * Math.sin(f); c = [242, 230, 205]; }
+    pts.push([x, y]); col.push(c); tam.push(s);
+  }
+  // giro: en (Rsol, 0) el brazo 0 va con la pendiente de la franja de la escena de la nube
+  const giro = Math.atan(0.12) - Math.atan2(1, tp);
+  const cg = Math.cos(giro), sg = Math.sin(giro);
+  for (const p of pts) { const x = p[0] - Rsol, y = p[1]; p[0] = x * cg - y * sg - 2; p[1] = x * sg + y * cg; }
+  const centro = [(-Rsol) * cg - 2, (-Rsol) * sg];
+  // campo local en varias capas de densidad uniforme (para que el acercamiento no se quede vacío)
+  const ESC = [3000, 1000, 330, 110, 40], loc = [];
+  const ej = [1 / Math.hypot(1, 0.12), 0.12 / Math.hypot(1, 0.12)], no = [-ej[1], ej[0]];
+  for (let i = 0; i < 12000; i++) { const nv = Math.floor(azar() * ESC.length), L = ESC[nv];
+    const a = (azar() * 2.6 - 1.3) * L, b = (azar() * 1.6 - 0.8) * L;
+    loc.push([-2 + a * ej[0] + b * no[0], a * ej[1] + b * no[1], nv, 0.4 + azar() * 1.6]); }
+  return { pts, col, tam, centro, loc, ESC };
+})();
+
+const NUBE = (() => {
+  const sn = [-14, 2], cl = [9, 0], N = 3000;
+  const nodos = [];
+  for (let f = 0; f < 5; f++) { let p = [cl[0] + normal() * 2, cl[1] + normal() * 2], d = azar() * 2 * Math.PI;
+    for (let k = 0; k < 14; k++) { nodos.push([p[0], p[1], 0.18 * pareto(1.8) + 0.3, 1 + azar() * 1.2, azar() * Math.PI]);
+      d += normal() * 0.45; p = [p[0] + 0.75 * Math.cos(d), p[1] + 0.6 * Math.sin(d)]; } }
+  const peso = nodos.map(n => Math.pow(n[2], 1.5)), sp = peso.reduce((a, b) => a + b, 0);
+  const acum = []; let s = 0; for (const w of peso) { s += w / sp; acum.push(s); }
+  const p0 = [], d0 = [], u0 = [], th0 = [], eps = [], tu = [];
+  for (let i = 0; i < N; i++) { const r = azar(); let k = acum.findIndex(v => v >= r); if (k < 0) k = nodos.length - 1;
+    const n = nodos[k], gx = normal() * n[2] * n[3], gy = normal() * n[2], c = Math.cos(n[4]), sn_ = Math.sin(n[4]);
+    const x = n[0] + c * gx - sn_ * gy, y = n[1] + sn_ * gx + c * gy; p0.push([x, y]);
+    const dx = x - sn[0], dy = y - sn[1], d = Math.hypot(dx, dy); d0.push(d); u0.push([dx / d, dy / d]); th0.push(Math.atan2(dy, dx));
+    eps.push(0.5 + azar() * 1.1); tu.push([normal(), normal()]); }
+  const cumulo = [sn.slice()]; const tamC = [7];
+  for (let i = 1; i < 14; i++) { cumulo.push([sn[0] + normal() * 1.5, sn[1] + normal() * 1.5]); tamC.push(2.5 + azar() * 3.5); }
+  const estrellas = []; for (let i = 0; i < 260; i++) estrellas.push([-32 + azar() * 60, -17 + azar() * 34, 0.3 + azar() * 1.2]);
+  const km = [], am = [], fi = [], wm = [];
+  for (let k = 3; k < 16; k++) { km.push(k); am.push(0.11 / Math.pow(k, 0.8) * (0.5 + azar() * 0.5)); fi.push(azar() * 2 * Math.PI); wm.push(normal() * 0.03); }
+  const rug = (a, fs) => { let s = 0; for (let k = 0; k < km.length; k++) s += am[k] * Math.cos(km[k] * a + fi[k] + wm[k] * fs); return s; };
+  const R = fs => 30 * Math.pow(Math.max(fs, 0) / 120, 0.4);
+  function compresion(fs, out) {
+    for (let i = 0; i < N; i++) {
+      if (fs <= 0) { out[i] = [p0[i][0], p0[i][1]]; continue; }
+      const Ri = R(fs) * (1 + rug(th0[i], fs)), emp = Math.max(0, Ri - d0[i]);
+      const d = d0[i] + 0.12 * emp * eps[i], se = Math.sqrt(emp);
+      const lat = [-u0[i][1], u0[i][0]];
+      out[i] = [sn[0] + u0[i][0] * d + lat[0] * 0.35 * se * tu[i][0] + 0.12 * se * tu[i][1],
+                sn[1] + u0[i][1] * d + lat[1] * 0.35 * se * tu[i][0] + 0.12 * se * tu[i][0]];
+    }
+    return out;
+  }
+  // fragmentos
+  const FS_FRAG = 205, pf = compresion(FS_FRAG, new Array(N)), comp = d0.map(d => d < R(FS_FRAG) * 0.97);
+  const cand = []; for (let i = 0; i < N; i++) if (comp[i]) cand.push(i);
+  for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+  const centros = [];
+  for (const c of cand) { if (centros.every(q => Math.hypot(pf[c][0] - q[0], pf[c][1] - q[1]) > 3.0)) centros.push(pf[c].slice()); if (centros.length === 7) break; }
+  const K = centros.length;
+  const tamK = centros.map(() => (0.15 + azar() * 0.65) * [0.7, 1, 1.5][Math.floor(azar() * 3)]);
+  const alK = centros.map(() => 1 + azar() * 2.2), orK = centros.map(() => azar() * Math.PI), alcK = centros.map(() => 1.8 + azar() * 2.7);
+  let mx = 0, my = 0; for (const c of centros) { mx += c[0] / K; my += c[1] / K; }
+  let kSol = 0, best = 1e9; centros.forEach((c, k) => { const d = Math.hypot(c[0] - mx, c[1] - my); if (d < best) { best = d; kSol = k; } });
+  const fuerza = [], gk = []; for (let i = 0; i < N; i++) { fuerza.push(0.35 + azar() * 0.65); gk.push([normal(), normal()]); }
+  function fragmentar(p, f) { // f: fracción del avance (0-1)
+    const w = 0.88 * suave(f);
+    for (let i = 0; i < N; i++) { if (!comp[i]) continue;
+      let kb = -1, db = 1e9; for (let k = 0; k < K; k++) { const d = Math.hypot(p[i][0] - centros[k][0], p[i][1] - centros[k][1]) / alcK[k]; if (d < db) { db = d; kb = k; } }
+      if (db >= 1 || db >= fuerza[i] * 1.3) continue;
+      const g = [gk[i][0] * tamK[kb] * alK[kb], gk[i][1] * tamK[kb]], c = Math.cos(orK[kb]), s = Math.sin(orK[kb]);
+      const dx = centros[kb][0] + c * g[0] - s * g[1], dy = centros[kb][1] + s * g[0] + c * g[1];
+      p[i][0] += (dx - p[i][0]) * w * fuerza[i]; p[i][1] += (dy - p[i][1]) * w * fuerza[i]; }
+    return p;
+  }
+  // isótopos: unos viajan libres; otros acaban dentro de parcelas de gas (algunas, en el núcleo del Sol)
+  const NI = 420, NA = 150, iso = [];
+  const pesoH = d0.map(d => Math.exp(-(d - Math.min(...d0)) / 3)), sH = pesoH.reduce((a, b) => a + b, 0);
+  const acH = []; s = 0; for (const w of pesoH) { s += w / sH; acH.push(s); }
+  const cercaSol = []; for (let i = 0; i < N; i++) if (comp[i] && Math.hypot(pf[i][0] - centros[kSol][0], pf[i][1] - centros[kSol][1]) < 0.8 * alcK[kSol]) cercaSol.push(i);
+  for (let j = 0; j < NI; j++) {
+    let host = -1, al = azar() < 0.6;
+    if (j < 14 && cercaSol.length) { host = cercaSol[Math.floor(azar() * cercaSol.length)]; al = j < 10; }
+    else if (j < NA) { const r = azar(); host = acH.findIndex(v => v >= r); }
+    const ang = host >= 0 ? th0[host] : azar() * 2 * Math.PI;
+    iso.push({ host, al, v: 0.78 + azar() * 0.24, ang, off: [normal() * 0.25, normal() * 0.25] });
+  }
+  return { sn, N, p0, d0, estrellas, cumulo, tamC, rug, R, compresion, fragmentar, centros, kSol, iso, FS_FRAG };
+})();
+
+const COL = (() => { // núcleo que colapsa (unidades: mil UA)
+  const NC = 2200, rr = [], th = [], rd = [], tipo = [];
+  for (let i = 0; i < NC; i++) { rr.push(30 * Math.cbrt(azar())); th.push(azar() * 2 * Math.PI);
+    rd.push(azar() < 0.25 ? 0.005 + azar() * 0.025 : 0.05 + 0.6 * azar());
+    const u = azar(); tipo.push(u < 0.07 ? "al" : u < 0.085 ? "fe" : "gas"); }
+  return { NC, rr, th, rd, tipo };
+})();
+
+// =====================================================================================================
+// física dibujada del gas (como en grand_tack_kuiper.py)
+// =====================================================================================================
+function surco(r, ap, q, h, alfa) {
+  const K = q * q / (h ** 5 * alfa), Kp = q * q / (h ** 3 * alfa), smin = 1 / (1 + 0.04 * K), k4 = Math.pow(Kp, 0.25);
+  const x = Math.abs(r - ap) / ap, d1 = (smin / 4 + 0.08) * k4, d2 = 0.33 * k4;
+  if (x >= d2) return 1; const f = x < d1 ? smin : 4 * x / k4 - 0.32; return clamp(f, smin, 1);
+}
+function gasLocal(r, s) { if (s <= 0) return 1; if (s >= 1) return 0;
+  const rh = M.R_hueco[0] * Math.pow(M.R_hueco[1] / M.R_hueco[0], s); return (1 - 0.6 * s) / (1 + Math.exp(-(r - rh) / (0.08 * rh))); }
+function brazoEspiral(r, rp, h) { const x = r / rp, al = 1.5, be = 0.25, c1 = 1 / (1 + be), c2 = 1 / (1 - al + be);
+  return -Math.sign(r - rp) / h * (Math.pow(x, 1 + be) * (c1 - c2 * Math.pow(x, -al)) - (c1 - c2)); }
+function estadoGas(t) {
+  if (t > T1) return null;
+  const tl = M.t_llegada ?? T1, s = t <= tl ? 0 : Math.min(1, (t - tl) / M.apagado);
+  if (s >= 1) return null;
+  const pq = PLAN.map(n => { const st = estadoPlaneta(n, t); let m = M.masas[n];
+    if (n === "Saturno") m *= 0.1 + 0.9 * Math.min(1, t / M.t_giro); return { n, a: st.a, q: m, st }; });
+  const sigma = r => { let v = Math.pow(r, -1.5); for (const p of pq) v *= surco(r, p.a, p.q, M.h, M.alfa); return v * gasLocal(r, s); };
+  return { s, pq, sigma };
+}
+
+// =====================================================================================================
+// dibujo
+// =====================================================================================================
+const lienzo = document.getElementById("lienzo"), cx = lienzo.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function ajustar() { const r = lienzo.getBoundingClientRect(); DPR = window.devicePixelRatio || 1;
+  document.documentElement.style.setProperty("--alto-cab", document.querySelector("header").offsetHeight + "px");
+  W = r.width; H = r.height; const wl = Math.round(W * DPR), hl = Math.round(H * DPR); if (lienzo.width !== wl || lienzo.height !== hl) { lienzo.width = wl; lienzo.height = hl; }
+  for (const g of [gae, gat, ggas, gsol]) { const rr = g.c.getBoundingClientRect(); g.W = rr.width; g.H = rr.height;
+    const wg = Math.round(rr.width * DPR), hg = Math.round(rr.height * DPR); if (g.c.width !== wg || g.c.height !== hg) { g.c.width = wg; g.c.height = hg; } } }
+const gae = { c: document.getElementById("g-ae") }, gat = { c: document.getElementById("g-at") }, ggas = { c: document.getElementById("g-gas") }, gsol = { c: document.getElementById("g-sol") };
+for (const g of [gae, gat, ggas, gsol]) g.x = g.c.getContext("2d");
+
+let u = 0, jugando = false, velocidad = 1, reloj0 = performance.now(), relojVis = 0, dtVis = 0;
+// anomalía media acumulada de cada planeta y cuerpo: avanza con su periodo de cada momento, así no salta cuando cambia el semieje
+const faseP = { "Júpiter": 0, "Saturno": 1.3, "Urano": 2.6, "Neptuno": 3.9 };
+const angB = new Float32Array(NB).fill(NaN); // último ángulo dibujado: nunca se deja retroceder
+const eBd = new Float32Array(NB).fill(-1); // excentricidad dibujada de cada cuerpo, suavizada entre registros
+const faseB = new Float32Array(NB); for (let i = 0; i < NB; i++) faseB[i] = m0B[i];
+// periodo visual: Júpiter da una vuelta en 6 s; los cuerpos muy cercanos al Sol no bajan de 2 s por vuelta y, además,
+// ninguno avanza más de 1/12 de vuelta entre dos fotogramas, para que el salto no haga creer que giran hacia atrás
+// orientación de cada órbita (longitud del perihelio) suavizada: los registros de la simulación están demasiado
+// espaciados para seguir su precesión, y sumarla tal cual a la posición hacía que el planeta pareciera ir hacia atrás
+const wDisp = {};
+function suavizarW(n, w) { if (wDisp[n] == null) wDisp[n] = w; else { let d = w - wDisp[n]; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); wDisp[n] += clamp(d, -0.002, 0.002); } return wDisp[n]; }
+// lo mismo con la excentricidad: sus oscilaciones entre registros movían al planeta adelante y atrás en su órbita
+const eDisp = {};
+function suavizarE(n, e) { eDisp[n] = eDisp[n] == null ? e : eDisp[n] + clamp(e - eDisp[n], -0.0003, 0.0003); return eDisp[n]; }
+const nVis = a => 2 * Math.PI / Math.max(2, 6 * Math.pow(a / 5.2, 1.5));
+let zoomUsr = 1, despl = [0, 0], autoVista = true, seleccion = -1, raton = null;
+const opc = {}; for (const k of ["gas", "brazos", "orbitas", "res", "S", "C", "K", "mov", "marcas"]) { const el = document.getElementById("o-" + k); opc[k] = el.checked; el.onchange = () => { opc[k] = el.checked; }; }
+
+// vista: centro y semiancho (en unidades de la escena) para la escena actual
+let vistaActual = { cx: 0, cy: 0, L: 1 };
+let az = 0, el = 0; // giro de la vista: acimut y elevación (0: desde arriba)
+function aPantalla(x, y, z = 0) { const s = Math.min(W, H) / (2 * vistaActual.L), dx = x - vistaActual.cx, dy = y - vistaActual.cy;
+  const x1 = dx * Math.cos(az) - dy * Math.sin(az), y1 = dx * Math.sin(az) + dy * Math.cos(az), y2 = y1 * Math.cos(el) + z * Math.sin(el);
+  return [W / 2 + x1 * s, H / 2 - y2 * s]; }
+function circuloPlano(ox, oy, r) { cx.beginPath(); cx.ellipse(ox, oy, Math.max(r, 0.1), Math.max(r * Math.cos(el), 0.1), 0, 0, 2 * Math.PI); }
+function escala() { return Math.min(W, H) / (2 * vistaActual.L); }
+function fijarVista(cxx, cyy, L) { vistaActual = { cx: cxx + despl[0], cy: cyy + despl[1], L: L / zoomUsr }; }
+
+let ultimoR = null; // escalón de la vista automática en la fase con planetas
+const ESCALONES = [4, 8, 16, 32, 55];
+
+function barraEscala(valor, texto) {
+  const s = escala(), px = valor * s, x0 = 14, y0 = H - 30;
+  cx.strokeStyle = "#aaa"; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x0 + px, y0); cx.stroke();
+  cx.fillStyle = "#aaa"; cx.font = "11px Segoe UI, sans-serif"; cx.fillText(texto, x0, y0 - 5);
+}
+function barraBonita(L) { const b = Math.pow(10, Math.floor(Math.log10(0.35 * L))); for (const m of [5, 2, 1]) if (m * b <= 0.35 * L) return m * b; return b; }
+
+// ---------- galaxia
+function dibujarGalaxia(p) {
+  const e = suave(p), L = Math.exp(Math.log(18000) * (1 - e) + Math.log(30) * e), m = Math.min(1, e * 3);
+  fijarVista(G.centro[0] * (1 - m) + (-2) * m, G.centro[1] * (1 - m), L);
+  const s = escala(), V = vistaActual;
+  const aG = clamp((Math.log(L / zoomUsr) - Math.log(150)) / (Math.log(1500) - Math.log(150)), 0, 1);
+  if (aG > 0) for (let i = 0; i < G.pts.length; i++) {
+    const x = W / 2 + (G.pts[i][0] - V.cx) * s, y = H / 2 - (G.pts[i][1] - V.cy) * s;
+    if (x < -2 || x > W + 2 || y < -2 || y > H + 2) continue;
+    const c = G.col[i]; cx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${0.55 * aG})`; const t = G.tam[i]; cx.fillRect(x, y, t, t);
+  }
+  const Lr = L / zoomUsr;
+  const aL = clamp((Math.log(8000) - Math.log(Lr)) / (Math.log(8000) - Math.log(2500)), 0, 1) * clamp((Math.log(Lr) - Math.log(35)) / (Math.log(150) - Math.log(35)), 0, 1);
+  if (aL > 0) for (const q of G.loc) { const w = Math.exp(-0.5 * (Math.log(Lr / G.ESC[q[2]]) / 0.75) ** 2) * aL; if (w < 0.02) continue;
+    const x = W / 2 + (q[0] - V.cx) * s, y = H / 2 - (q[1] - V.cy) * s; if (x < 0 || x > W || y < 0 || y > H) continue;
+    cx.fillStyle = `rgba(215,222,255,${0.7 * w})`; cx.fillRect(x, y, q[3], q[3]); }
+  const a1 = clamp((Math.log(150) - Math.log(Lr)) / (Math.log(150) - Math.log(32)), 0, 1);
+  if (a1 > 0) dibujarNube(-1, a1);
+  if (Lr > 400) { const q = 0.06 * Lr, [x0, y0] = aPantalla(-2 - q, q), [x1, y1] = aPantalla(-2 + q, -q);
+    cx.strokeStyle = "#ffd84a"; cx.lineWidth = 1; cx.strokeRect(x0, y0, x1 - x0, y1 - y0); }
+  const b = barraBonita(Lr); barraEscala(b, b >= 1000 ? `${coma(b / 1000, b >= 1000 && b % 1000 ? 1 : 0)} kpc (mil parsecs)` : `${b} pc`);
+  return "Hace unos 4600 millones de años";
+}
+
+// ---------- nube, supernova y fragmentos (fs: fotogramas desde la explosión, escala del guion original)
+const posN = new Array(NUBE.N);
+function dibujarNube(fs, alfa = 1) {
+  if (fs < 0 && alfa < 1) { /* durante el acercamiento */ } else fijarVista(-2, 0, 30);
+  const s = escala();
+  // franja del brazo
+  for (const w of [0, 4, 8]) { cx.fillStyle = `rgba(90,74,106,${0.07 * alfa})`; cx.beginPath();
+    const [xa, ya] = aPantalla(-400, -16 + 0.12 * -400 + w), [xb, yb] = aPantalla(400, -16 + 0.12 * 400 + w), [xc, yc] = aPantalla(400, 16 + 0.12 * 400 - w), [xd, yd] = aPantalla(-400, 16 + 0.12 * -400 - w);
+    cx.moveTo(xa, ya); cx.lineTo(xb, yb); cx.lineTo(xc, yc); cx.lineTo(xd, yd); cx.closePath(); cx.fill(); }
+  for (const e of NUBE.estrellas) { const [x, y] = aPantalla(e[0], e[1]); cx.fillStyle = `rgba(232,232,255,${0.6 * alfa})`; cx.fillRect(x, y, e[2], e[2]); }
+  NUBE.compresion(fs, posN);
+  if (fs > NUBE.FS_FRAG) NUBE.fragmentar(posN, Math.min(1, (fs - NUBE.FS_FRAG) / 110));
+  cx.fillStyle = `rgba(160,166,176,${0.55 * alfa})`;
+  for (const p of posN) { const [x, y] = aPantalla(p[0], p[1]); cx.fillRect(x - 0.9, y - 0.9, 1.8, 1.8); }
+  // cúmulo: la estrella que estalla se apaga
+  NUBE.cumulo.forEach((c, i) => { if (i === 0 && fs >= 0) return; const [x, y] = aPantalla(c[0], c[1]);
+    cx.fillStyle = `rgba(143,184,255,${alfa})`; cx.beginPath(); cx.arc(x, y, NUBE.tamC[i] * 0.6 * Math.sqrt(s / 9), 0, 2 * Math.PI); cx.fill(); });
+  if (fs >= 0 && fs < 14) { const [x, y] = aPantalla(NUBE.sn[0], NUBE.sn[1]); const r = 4 + 16 * Math.exp(-fs / 4);
+    const g = cx.createRadialGradient(x, y, 0, x, y, r * 2); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r * 2, 0, 2 * Math.PI); cx.fill(); }
+  const R = NUBE.R(fs);
+  if (fs > 0 && R < 70) {
+    cx.strokeStyle = `rgba(255,207,138,${Math.max(0.15, 0.85 - R / 80)})`; cx.lineWidth = 1.3; cx.beginPath();
+    for (let k = 0; k <= 400; k++) { const a = k / 400 * 2 * Math.PI, Ra = R * (1 + NUBE.rug(a, fs)); const [x, y] = aPantalla(NUBE.sn[0] + Ra * Math.cos(a), NUBE.sn[1] + Ra * Math.sin(a)); k ? cx.lineTo(x, y) : cx.moveTo(x, y); }
+    cx.stroke();
+  }
+  if (fs > 0) for (const q of NUBE.iso) {
+    const ri = R * q.v * (1 + NUBE.rug(q.ang, fs)); let x, y;
+    if (q.host >= 0 && ri >= NUBE.d0[q.host]) { x = posN[q.host][0] + q.off[0] * 0.4; y = posN[q.host][1] + q.off[1] * 0.4; }
+    else { if (q.host < 0 && R >= 45) continue; x = NUBE.sn[0] + Math.cos(q.ang) * ri + q.off[0] * Math.sqrt(ri) * 0.3; y = NUBE.sn[1] + Math.sin(q.ang) * ri + q.off[1] * Math.sqrt(ri) * 0.3; }
+    const [X, Y] = aPantalla(x, y); cx.fillStyle = q.al ? "#4dff7c" : "#ff4fd8"; cx.beginPath(); cx.arc(X, Y, 1.7, 0, 2 * Math.PI); cx.fill();
+  }
+  if (fs > NUBE.FS_FRAG + 60) { const c = NUBE.centros[NUBE.kSol], l = 2.2, [x0, y0] = aPantalla(c[0] - l, c[1] + l), [x1, y1] = aPantalla(c[0] + l, c[1] - l);
+    cx.strokeStyle = "#ffd84a"; cx.lineWidth = 1.2; cx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    cx.fillStyle = "#ffd84a"; cx.font = "11px Segoe UI, sans-serif"; cx.fillText("el futuro Sol", x1 + 4, y0 + 10); }
+  if (alfa >= 1) barraEscala(10, "10 pc");
+  if (fs < 0) return "Unos millones de años antes de la explosión";
+  return `${Math.round(fs / 120 * 150)} mil años después de la explosión`;
+}
+
+// ---------- colapso
+function dibujarColapso(p) {
+  const e = suave(p), C = COL; const r = new Float32Array(C.NC);
+  for (let i = 0; i < C.NC; i++) r[i] = C.rr[i] * (1 - e) + C.rd[i] * e;
+  const ord = Array.from(r).sort((a, b) => a - b), L = clamp(1.15 * ord[Math.floor(0.85 * C.NC)], 1.1, 40);
+  fijarVista(0, 0, L);
+  const om = 0.02 + 0.6 * e;
+  for (let i = 0; i < C.NC; i++) {
+    const th = C.th[i] + om * (relojVis * 4 + p * 150) / Math.pow(Math.max(r[i], 0.05), 1.5) * 0.05;
+    const [x, y] = aPantalla(r[i] * Math.cos(th), r[i] * Math.sin(th) * (1 - 0.35 * e));
+    if (C.tipo[i] === "gas") { cx.fillStyle = "rgba(200,192,176,0.8)"; cx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); }
+    else { cx.fillStyle = C.tipo[i] === "al" ? "#4dff7c" : "#ff4fd8"; cx.beginPath(); cx.arc(x, y, 1.6, 0, 2 * Math.PI); cx.fill(); }
+  }
+  const [x, y] = aPantalla(0, 0), rr = 2 + 7 * e; cx.fillStyle = "#ffe9a0"; cx.strokeStyle = "#ffb000"; cx.lineWidth = 1;
+  cx.beginPath(); cx.arc(x, y, rr, 0, 2 * Math.PI); cx.fill(); cx.stroke();
+  const Lr = L / zoomUsr, b = barraBonita(Lr); barraEscala(b, b >= 1 ? `${b} mil UA` : `${Math.round(b * 1000)} UA`);
+  return p < 1 ? `Colapso: ${Math.round(p * 100)} mil años` : "Tiempo cero del sistema solar: hace 4567,3 millones de años";
+}
+
+// ---------- disco y planetas
+let instanteActual = -1;
+// marca de cada registro: 1, en la resonancia 3:2 con Júpiter (como las Hildas); 2, en la órbita de Júpiter
+// (troyano o en herradura). Solo si se mantiene en el registro anterior o en el siguiente (no basta con cruzar)
+const MARCA = (() => { const prov = new Uint8Array(idsC.length), m = new Uint8Array(idsC.length), porK = [];
+  for (let k = 0; k < tC.length - 1; k++) { const aJ = estadoPlaneta("Júpiter", tC[k]).a, mapa = new Map();
+    for (let r = iniC[k]; r < iniC[k + 1]; r++) { const id = idsC[r]; if (orig[id] === "K") continue; const a = filC[NF * r + 2], e = filC[NF * r + 3];
+      if (!(a > 0)) continue; if (Math.abs(a / (aJ * R32) - 1) < 0.02 && e < 0.4) prov[r] = 1; else if (Math.abs(a / aJ - 1) < 0.03 && e < 0.3) prov[r] = 2;
+      if (prov[r]) mapa.set(id, prov[r]); }
+    porK.push(mapa); }
+  for (let k = 0; k < tC.length - 1; k++) for (let r = iniC[k]; r < iniC[k + 1]; r++) if (prov[r]) { const id = idsC[r];
+    if ((k > 0 && porK[k - 1].get(id) === prov[r]) || (k + 2 < tC.length && porK[k + 1].get(id) === prov[r])) m[r] = prov[r]; }
+  return m; })();
+// zona de los planetas rocosos: la simulación deja de seguirlos al empezar la fase 2; antes se avisa y se acerca la vista
+const T_ROC = T1 - 0.03, T_CINT = T1 + 0.5; let enfoqueRoc = false, kRoc = 0, tAnterior = -1, Renfoque = 2.3, enfoqueTipo = "";
+let marcadosAhora = [0, 0, 0], asteroidesZonaJ = 0, alfaResJ = 1;
+function dibujarPlanetas(t) {
+  // vista automática por escalones
+  const est = {}; let rmax = 2; for (const n of PLAN) { est[n] = estadoPlaneta(n, t); est[n].w = suavizarW(n, est[n].w); est[n].e = suavizarE(n, est[n].e); rmax = Math.max(rmax, est[n].a * (1 + est[n].e)); }
+  let R;
+  if (t > T1) R = 55; else { R = ESCALONES.find(v => v >= rmax * 1.15) || 55; if (ultimoR && ultimoR > R && rmax * 1.15 > ultimoR * 0.45) R = ultimoR; }
+  ultimoR = R; kRoc += ((enfoqueRoc ? 1 : 0) - kRoc) * 0.06; if (kRoc > 0.002 && autoVista) R = Math.exp(Math.log(R) * (1 - kRoc) + Math.log(Renfoque) * kRoc);
+  fijarVista(0, 0, R);
+  const s = escala(), [ox, oy] = aPantalla(0, 0);
+  // gas
+  const gas = estadoGas(t);
+  if (gas && opc.gas) {
+    const Rmax = Math.hypot(W, H) / s * 0.75 + Math.hypot(vistaActual.cx, vistaActual.cy);
+    const grad = cx.createRadialGradient(ox, oy, 0, ox, oy, Rmax * s);
+    const NS = 220;
+    for (let k = 0; k <= NS; k++) { const r = Math.max(0.3, Rmax * k / NS), v = r < 0.3 ? 0 : gas.sigma(r);
+      const z = clamp((Math.log10(Math.max(v, 1e-9)) - Math.log10(3e-3)) / (Math.log10(3) - Math.log10(3e-3)), 0, 1);
+      const c = colorGas(z); grad.addColorStop(k / NS, `rgb(${c[0]},${c[1]},${c[2]})`); }
+    cx.save(); cx.translate(ox, oy); cx.scale(1, Math.max(Math.cos(el), 0.02)); cx.translate(-ox, -oy);
+    cx.fillStyle = grad; cx.fillRect(ox - Rmax * s, oy - Rmax * s, 2 * Rmax * s, 2 * Rmax * s); cx.restore();
+    cx.fillStyle = "#000"; circuloPlano(ox, oy, 0.3 * s); cx.fill();
+    if (opc.brazos) dibujarBrazos(gas, s);
+    // surco común
+    const aJ = gas.pq[0].a, aS = gas.pq[1].a; let maxr = 0;
+    for (let k = 1; k < 40; k++) { const r = aJ + (aS - aJ) * k / 40; maxr = Math.max(maxr, gas.sigma(r) / Math.pow(r, -1.5) / Math.max(gasLocal(r, gas.s), 1e-9)); }
+    if (maxr < 0.12 && gas.s === 0) {
+      cx.setLineDash([4, 3]); cx.strokeStyle = "#ffd84a"; cx.lineWidth = 1;
+      const bajo = r => gas.sigma(r) / Math.pow(r, -1.5) < 0.12;
+      let ri = aJ; while (ri > 0.4 && bajo(ri * 0.995)) ri *= 0.995; let re = aS; while (re < 60 && bajo(re * 1.005)) re *= 1.005;
+      for (const rr of [ri, re]) { circuloPlano(ox, oy, rr * s); cx.stroke(); }
+      cx.setLineDash([]); cx.fillStyle = "#ffd84a"; cx.font = "11px Segoe UI, sans-serif"; cx.textAlign = "center"; cx.fillText("surco común de Júpiter y Saturno", ox, oy - re * s * Math.cos(el) - 4); cx.textAlign = "left";
+    }
+  }
+  if (opc.res) dibujarResonancias(t, est, ox, oy, s);
+  // cuerpos menores
+  const k = buscar(tC, t); instanteActual = k;
+  const ini = iniC[k], fin = iniC[k + 1];
+  posVis.length = 0; marcadosAhora = [0, 0, 0]; asteroidesZonaJ = 0;
+  for (let r = ini; r < fin; r++) {
+    const id = idsC[r], o = orig[id];
+    if (o !== "K") { const aa = filC[NF * r + 2]; if (aa > 1.6 && aa < 4.6) asteroidesZonaJ++; }
+    if (!opc[o]) continue;
+    let x = filC[NF * r], y = filC[NF * r + 1], z = 0; const a = filC[NF * r + 2], e = filC[NF * r + 3], inc = NF > 4 ? filC[NF * r + 4] * Math.PI / 180 : 0;
+    if (opc.mov && a > 0 && e < 0.97) { faseB[id] += Math.min(nVis(a) * dtVis, Math.PI / 6); eBd[id] = eBd[id] < 0 ? e : eBd[id] + clamp(e - eBd[id], -0.002, 0.002);
+      [x, y] = posOrbita(a, eBd[id], wB[id], faseB[id] - wB[id]);
+      { const r = Math.hypot(x, y); let th = Math.atan2(y, x); if (!isNaN(angB[id])) { let d = th - angB[id]; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); if (d < 0) th = angB[id]; }
+        angB[id] = th; x = r * Math.cos(th); y = r * Math.sin(th); } [x, y, z] = inclinar(x, y, inc, OmB[id]); }
+    else if (inc) z = Math.hypot(x, y) * Math.sin(inc) * Math.sin(Math.atan2(y, x) - OmB[id]);
+    const [X, Y] = aPantalla(x, y, z); if (X < -5 || X > W + 5 || Y < -5 || Y > H + 5) continue;
+    cx.fillStyle = COLO[o]; const tt = o === "K" ? 1.6 : 2.2; cx.fillRect(X - tt / 2, Y - tt / 2, tt, tt);
+    if (opc.marcas && MARCA[r]) { marcadosAhora[MARCA[r]]++; cx.strokeStyle = MARCA[r] === 1 ? "#f2e6c8" : "#7fe0c0"; cx.lineWidth = 1; cx.beginPath();
+      if (MARCA[r] === 1) cx.arc(X, Y, 4.5, 0, 2 * Math.PI); else { cx.moveTo(X, Y - 5); cx.lineTo(X + 4.5, Y + 3.5); cx.lineTo(X - 4.5, Y + 3.5); cx.closePath(); } cx.stroke(); }
+    posVis.push([X, Y, id, r]);
+    if (id === seleccion) { cx.strokeStyle = "#fff"; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(X, Y, 6, 0, 2 * Math.PI); cx.stroke(); }
+  }
+  // planetas
+  for (const n of PLAN) { const st = est[n];
+    if (opc.orbitas) { cx.strokeStyle = COLP[n]; cx.globalAlpha = 0.75; cx.lineWidth = 1.1; cx.beginPath();
+      for (let j = 0; j <= 120; j++) { const [x, y] = posOrbita(st.a, st.e, st.w, j / 120 * 2 * Math.PI), [X, Y] = aPantalla(x, y); j ? cx.lineTo(X, Y) : cx.moveTo(X, Y); }
+      cx.stroke(); cx.globalAlpha = 1; }
+    let x = st.x, y = st.y;
+    if (opc.mov) { faseP[n] += Math.min(nVis(st.a) * dtVis, Math.PI / 6); [x, y] = posOrbita(st.a, st.e, st.w, faseP[n] - st.w); } // faseP es la longitud media: siempre avanza
+    const [X, Y] = aPantalla(x, y); cx.fillStyle = COLP[n]; cx.strokeStyle = "#000"; cx.lineWidth = 0.8;
+    cx.beginPath(); cx.arc(X, Y, RADP[n], 0, 2 * Math.PI); cx.fill(); cx.stroke();
+  }
+  if (enfoqueTipo === "cint" && kRoc > 0.05 || !enfoqueRoc && t >= T_CINT && t <= T_CINT + 0.15) {
+    cx.setLineDash([5, 4]); cx.strokeStyle = "#e8d9b0"; cx.lineWidth = 1.1;
+    for (const r of [2.06, 3.28]) { circuloPlano(ox, oy, r * s); cx.stroke(); }
+    cx.strokeStyle = "#e07a5f"; circuloPlano(ox, oy, 1.524 * s); cx.stroke(); cx.setLineDash([]);
+    cx.font = "11px Segoe UI, sans-serif"; cx.textAlign = "center"; cx.fillStyle = "#e07a5f"; cx.fillText("órbita actual de Marte", ox, oy - 1.524 * s * Math.cos(el) - 4);
+    cx.fillStyle = "#e8d9b0"; cx.fillText("cinturón de asteroides actual (2,06–3,28 UA)", ox, oy - 3.28 * s * Math.cos(el) - 4); cx.textAlign = "left"; }
+  if (enfoqueTipo !== "cint" && (t >= T1 - 0.12 && t <= T1 || kRoc > 0.05)) { const l = 1.75, [x0, y0] = aPantalla(-l, l), [x1, y1] = aPantalla(l, -l);
+    cx.setLineDash([5, 4]); cx.strokeStyle = "#e8d9b0"; cx.lineWidth = 1.2; cx.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); cx.setLineDash([]);
+    cx.fillStyle = "#e8d9b0"; cx.font = "11px Segoe UI, sans-serif"; cx.fillText("zona de los planetas rocosos", Math.min(x0, x1) + 4, Math.min(y0, y1) - 5); }
+  cx.fillStyle = "#ffd23a"; cx.beginPath(); cx.arc(ox, oy, 5, 0, 2 * Math.PI); cx.fill();
+  const b = barraBonita(vistaActual.L); barraEscala(b, `${b} UA`);
+  return { reloj: `t = ${fmtMil(t)} de simulación`, gas };
+}
+function colorGas(z) { // negro → blanco cálido
+  const st = [[0, [0, 0, 0]], [0.25, [43, 39, 33]], [0.5, [140, 133, 118]], [0.75, [232, 228, 218]], [1, [255, 255, 255]]];
+  for (let i = 1; i < st.length; i++) if (z <= st[i][0]) { const f = (z - st[i - 1][0]) / (st[i][0] - st[i - 1][0]);
+    return st[i - 1][1].map((v, k) => Math.round(v + (st[i][1][k] - v) * f)); } return [255, 255, 255];
+}
+function dibujarBrazos(gas, s) {
+  const AMP = { "Júpiter": 1, "Saturno": 0.8, "Urano": 0.45, "Neptuno": 0.45 };
+  cx.lineCap = "round";
+  for (const p of gas.pq) {
+    let th0 = Math.atan2(p.st.y, p.st.x);
+    if (opc.mov) { const wd = wDisp[p.n] ?? p.st.w, [xp, yp] = posOrbita(p.a, eDisp[p.n] ?? p.st.e, wd, faseP[p.n] - wd); th0 = Math.atan2(yp, xp); }
+    for (const [r0, r1] of [[0.35 * p.a, p.a], [p.a, 2.6 * p.a]]) {
+      // se recorre la espiral en tramos de 8 puntos; cada tramo con la opacidad media de sus puntos
+      const NPT = 480, pts = [];
+      for (let k = 0; k <= NPT; k++) {
+        const r = r0 + (r1 - r0) * k / NPT, dth = brazoEspiral(r, p.a, M.h);
+        if (Math.abs(dth) > 1.7 * Math.PI) { pts.push(null); continue; }
+        const th = th0 + dth, [X, Y] = aPantalla(r * Math.cos(th), r * Math.sin(th));
+        const rel = clamp(gas.sigma(r) / Math.pow(r, -1.5) / 0.3, 0, 1);
+        pts.push([X, Y, 0.38 * AMP[p.n] * Math.exp(-Math.abs(dth) / (1.5 * Math.PI)) * rel, r]);
+      }
+      cx.lineCap = "butt"; cx.lineJoin = "round";
+      for (let k = 0; k < NPT; k += 8) {
+        const tramo = pts.slice(k, k + 9); if (tramo.some(q => q === null)) continue;
+        const al = tramo.reduce((a, q) => a + q[2], 0) / tramo.length; if (al < 0.01) continue;
+        cx.strokeStyle = `rgba(237,235,225,${al})`; cx.lineWidth = Math.max(1.2, 0.35 * M.h * tramo[4][3] * s);
+        cx.beginPath(); tramo.forEach((q, m) => m ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); cx.stroke();
+      }
+    }
+  }
+}
+const posVis = [];
+// resonancias de movimientos medios: [planeta, p, q, interior?]; un cuerpo interior en la p:q da p vueltas por cada q
+// del planeta; uno exterior, q por cada p
+const RES = [["Júpiter", 3, 1, true], ["Júpiter", 5, 2, true], ["Júpiter", 2, 1, true], ["Júpiter", 3, 2, true],
+             ["Neptuno", 3, 2, false], ["Neptuno", 5, 3, false], ["Neptuno", 2, 1, false]];
+const COLRES = { "Júpiter": "rgba(214,160,90,", "Neptuno": "rgba(110,150,230," };
+function aRes(ap, p, q, interior) { return interior ? ap * Math.pow(q / p, 2 / 3) : ap * Math.pow(p / q, 2 / 3); }
+function resonanciasVisibles(t) { // las de Neptuno solo cuando ya está sin gas y lejos (antes no ordenan nada visible)
+  return RES.filter(r => r[0] === "Júpiter" || t > T1); }
+// las de Júpiter se apagan en la vista cuando quedan pocos asteroides en su zona (1,6-4,6 UA); en la gráfica siguen
+const UMBRAL_ZONA_J = Math.max(4, Math.round(0.005 * (M.asteroides || 300)));
+function dibujarResonancias(t, est, ox, oy, s) {
+  alfaResJ += ((asteroidesZonaJ >= UMBRAL_ZONA_J ? 1 : 0) - alfaResJ) * 0.08;
+  cx.setLineDash([2, 4]); cx.lineWidth = 1; cx.font = "10px Segoe UI, sans-serif";
+  for (const [n, p, q, int] of resonanciasVisibles(t)) {
+    const fa = n === "Júpiter" ? alfaResJ : 1; if (fa < 0.03) continue;
+    const a = aRes(est[n].a, p, q, int), r = a * s; if (r < 8 || r > Math.hypot(W, H)) continue;
+    cx.strokeStyle = COLRES[n] + (0.55 * fa) + ")"; circuloPlano(ox, oy, r); cx.stroke();
+    cx.fillStyle = COLRES[n] + (0.85 * fa) + ")"; const ang = n === "Júpiter" ? -0.35 - 0.12 * p : 0.5 + 0.1 * p;
+    cx.fillText(`${p}:${q}${n === "Júpiter" ? " J" : " N"}`, ox + r * Math.cos(ang) + 3, oy - r * Math.cos(el) * Math.sin(ang)); }
+  cx.setLineDash([]);
+}
+
+// ---------- gráficas de la derecha
+function ejeLog(v, a, b, px0, px1) { return px0 + (Math.log10(v) - Math.log10(a)) / (Math.log10(b) - Math.log10(a)) * (px1 - px0); }
+function dibujarAE(t, activo) {
+  const g = gae.x, w = gae.W, h = gae.H; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  const L = 34, R = w - 8, T = 8, B = h - 24, X = a => ejeLog(a, 0.5, 80, L, R), Y = e => B - e / 0.8 * (B - T);
+  g.fillStyle = "#26231d"; g.fillRect(X(2.06), T, X(3.28) - X(2.06), B - T);
+  g.strokeStyle = "#555"; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
+  g.fillStyle = "#9b988f"; g.font = "10px Segoe UI, sans-serif"; g.textAlign = "center";
+  for (const a of [0.5, 1, 2, 5, 10, 20, 50]) { g.fillText(String(a).replace(".", ","), X(a), B + 12); }
+  g.fillText("semieje (UA)", (L + R) / 2, h - 2); g.textAlign = "right";
+  for (const e of [0, 0.2, 0.4, 0.6, 0.8]) g.fillText(coma(e, 1), L - 4, Y(e) + 3);
+  g.textAlign = "left";
+  if (!activo) { g.fillStyle = "#777"; g.fillText("Empieza con el disco de los planetas", L + 10, T + 18); return; }
+  const aN = estadoPlaneta("Neptuno", t).a;
+  g.setLineDash([2, 3]);
+  resonanciasVisibles(t).forEach(([n, p, q, int], kr) => { const ar = aRes(estadoPlaneta(n, t).a, p, q, int); if (ar < 0.5 || ar > 80) return;
+    g.strokeStyle = COLRES[n] + "0.8)"; g.beginPath(); g.moveTo(X(ar), T); g.lineTo(X(ar), B); g.stroke();
+    g.fillStyle = COLRES[n] + "0.95)"; g.save(); g.translate(X(ar) + 3, T + 4); g.font = "9px Segoe UI, sans-serif"; g.fillText(`${p}:${q}`, 0, 8 + 10 * (kr % 4)); g.restore(); });
+  g.setLineDash([]);
+  const ini = iniC[instanteActual], fin = iniC[instanteActual + 1];
+  for (let r = ini; r < fin; r++) { const id = idsC[r], o = orig[id]; if (!opc[o]) continue; const a = filC[NF * r + 2], e = filC[NF * r + 3];
+    if (!(a > 0.5 && a < 80 && e < 0.8)) continue; g.fillStyle = COLO[o]; g.fillRect(X(a) - 1, Y(e) - 1, 2, 2);
+    if (id === seleccion) { g.strokeStyle = "#fff"; g.beginPath(); g.arc(X(a), Y(e), 5, 0, 2 * Math.PI); g.stroke(); } }
+  for (const n of PLAN) { const st = estadoPlaneta(n, t); g.fillStyle = COLP[n]; g.strokeStyle = "#000"; g.beginPath(); g.arc(X(st.a), Y(Math.min(st.e, 0.79)), 4.5, 0, 2 * Math.PI); g.fill(); g.stroke(); }
+}
+// ---------- perfil radial del gas
+function dibujarPerfilGas(t, gas) {
+  const g = ggas.x, w = ggas.W, h = ggas.H; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  const L = 38, R = w - 8, T = 8, B = h - 24, X = r => ejeLog(r, 0.5, 30, L, R), Y = v => ejeLog(clamp(v, 1e-4, 5), 1e-4, 5, B, T);
+  g.strokeStyle = "#555"; g.lineWidth = 1; g.strokeRect(L, T, R - L, B - T);
+  g.fillStyle = "#9b988f"; g.font = "10px Segoe UI, sans-serif"; g.textAlign = "center";
+  for (const r of [0.5, 1, 2, 5, 10, 20]) g.fillText(String(r).replace(".", ","), X(r), B + 12);
+  g.fillText("distancia al Sol (UA)", (L + R) / 2, h - 2); g.textAlign = "right";
+  for (const [v, tx] of [[1, "1"], [1e-2, "0,01"], [1e-4, "10⁻⁴"]]) g.fillText(tx, L - 4, Y(v) + 3); g.textAlign = "left";
+  const N = 300, rs = Array.from({ length: N }, (_, k) => 0.5 * Math.pow(60, k / (N - 1)));
+  // surco común
+  const aJ = gas.pq[0].a, aS = gas.pq[1].a, dep = r => gas.sigma(r) / Math.pow(r, -1.5) / Math.max(gasLocal(r, gas.s), 1e-9);
+  let maxr = 0; for (let k = 1; k < 40; k++) maxr = Math.max(maxr, dep(aJ + (aS - aJ) * k / 40));
+  if (maxr < 0.12 && gas.s === 0) { let ri = aJ; while (ri > 0.5 && dep(ri * 0.995) < 0.12) ri *= 0.995; let re = aS; while (re < 30 && dep(re * 1.005) < 0.12) re *= 1.005;
+    g.fillStyle = "rgba(255,216,74,0.35)"; g.beginPath(); g.moveTo(X(ri), B);
+    for (const r of rs) if (r >= ri && r <= re) g.lineTo(X(r), Y(gas.sigma(r))); g.lineTo(X(re), B); g.closePath(); g.fill(); }
+  g.setLineDash([4, 3]); g.strokeStyle = "#8a877f"; g.beginPath(); rs.forEach((r, k) => { const xx = X(r), yy = Y(Math.pow(r, -1.5)); k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = "#e8e4da"; g.lineWidth = 1.5; g.beginPath(); rs.forEach((r, k) => { const xx = X(r), yy = Y(gas.sigma(r)); k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }); g.stroke();
+  for (const p of gas.pq) if (p.a < 30) { g.fillStyle = COLP[p.n]; g.strokeStyle = "#000"; g.beginPath(); g.arc(X(p.a), Y(Math.max(gas.sigma(p.a), 2e-4)), 4, 0, 2 * Math.PI); g.fill(); g.stroke(); }
+  g.fillStyle = "#c9c5bb"; g.textAlign = "right";
+  g.fillText(gas.s > 0 ? "La estrella evapora el gas de dentro hacia fuera" : maxr < 0.12 ? "Surco común: el gas de dentro empuja a Júpiter hacia fuera" : "Surcos separados: el gas de fuera frena a Júpiter", R - 4, T + 12);
+  g.textAlign = "left";
+}
+// ---------- el Sol joven (valores aproximados)
+const SOL_L = [[0.01, 30], [0.03, 15], [0.1, 8], [0.3, 4.5], [1, 2.3], [2, 1.5], [3, 1.2], [5, 0.95], [10, 0.65], [20, 0.5], [30, 0.55], [50, 0.7], [100, 0.72]];
+const SOL_X_LENTO = [[0.01, 1500], [6, 1500], [10, 700], [30, 120], [100, 25]];
+const SOL_X_RAPIDO = [[0.01, 2000], [100, 2000]];
+const DESFASE_CAI = 2.5;
+function interpLog(tab, t) { if (t <= tab[0][0]) return tab[0][1]; for (let i = 1; i < tab.length; i++) if (t <= tab[i][0]) {
+  const f = (Math.log(t) - Math.log(tab[i - 1][0])) / (Math.log(tab[i][0]) - Math.log(tab[i - 1][0])); return Math.exp(Math.log(tab[i - 1][1]) * (1 - f) + Math.log(tab[i][1]) * f); } return tab[tab.length - 1][1]; }
+function dibujarSol(tCAI, etiqueta) {
+  const g = gsol.x, w = gsol.W, h = gsol.H; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  const L = 40, R = w - 8, T1p = 8, B1 = h * 0.45, T2p = h * 0.52, B2 = h - 24, X = tt => ejeLog(clamp(tt, 0.01, 100), 0.01, 100, L, R);
+  const Y1 = v => ejeLog(clamp(v, 0.3, 40), 0.3, 40, B1, T1p), Y2 = v => ejeLog(clamp(v, 1, 5000), 1, 5000, B2, T2p);
+  const tg0 = DESFASE_CAI, tg1 = DESFASE_CAI + (M.t_llegada ?? T1) + M.apagado;
+  g.fillStyle = "#24231f"; g.fillRect(X(0.01), T1p, X(tg1) - X(0.01), B2 - T1p);
+  g.strokeStyle = "#555"; g.lineWidth = 1; g.strokeRect(L, T1p, R - L, B1 - T1p); g.strokeRect(L, T2p, R - L, B2 - T2p);
+  g.fillStyle = "#9b988f"; g.font = "10px Segoe UI, sans-serif"; g.textAlign = "center";
+  for (const v of [0.01, 0.1, 1, 10, 100]) g.fillText(String(v).replace(".", ","), X(v), B2 + 12);
+  g.fillText("millones de años desde las CAI", (L + R) / 2, h - 2); g.textAlign = "right";
+  for (const v of [1, 10]) g.fillText(v, L - 4, Y1(v) + 3); for (const v of [1, 10, 100, 1000]) g.fillText(v, L - 4, Y2(v) + 3);
+  g.textAlign = "left"; g.fillStyle = "#c9c5bb"; g.fillText("luminosidad (Sol actual = 1)", L + 4, T1p + 11); g.fillText("rayos X (× actual)", L + 4, T2p + 11);
+  g.strokeStyle = "rgba(255,255,255,0.25)"; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(L, Y1(1)); g.lineTo(R, Y1(1)); g.stroke(); g.setLineDash([]);
+  const ts = Array.from({ length: 200 }, (_, k) => 0.01 * Math.pow(1e4, k / 199));
+  g.strokeStyle = "#ffd23a"; g.lineWidth = 1.6; g.beginPath(); ts.forEach((tt, k) => { const xx = X(tt), yy = Y1(interpLog(SOL_L, tt)); k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }); g.stroke();
+  g.fillStyle = "rgba(180,140,255,0.35)"; g.beginPath(); ts.forEach((tt, k) => { const xx = X(tt), yy = Y2(interpLog(SOL_X_RAPIDO, tt)); k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); });
+  for (let k = ts.length - 1; k >= 0; k--) g.lineTo(X(ts[k]), Y2(interpLog(SOL_X_LENTO, ts[k]))); g.closePath(); g.fill();
+  g.strokeStyle = "#fff"; g.lineWidth = 1; const xx = X(tCAI); g.beginPath(); g.moveTo(xx, T1p); g.lineTo(xx, B2); g.stroke();
+  g.fillStyle = "#fff"; g.textAlign = xx > (L + R) / 2 ? "right" : "left"; g.fillText(etiqueta, xx + (xx > (L + R) / 2 ? -4 : 4), B1 - 4); g.textAlign = "left";
+}
+let trayectoriaSel = null;
+function dibujarAT(t, activo) {
+  const g = gat.x, w = gat.W, h = gat.H; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  const L = 34, R = w - 8, T = 8, B = h - 24, t0 = 0.003, X = tt => ejeLog(Math.max(tt, t0), t0, T2, L, R), Y = a => ejeLog(clamp(a, 1, 40), 1, 40, B, T);
+  g.strokeStyle = "#555"; g.strokeRect(L, T, R - L, B - T);
+  g.fillStyle = "#9b988f"; g.font = "10px Segoe UI, sans-serif"; g.textAlign = "center";
+  for (const v of [0.01, 0.1, 1, 10]) if (v < T2) g.fillText(String(v).replace(".", ","), X(v), B + 12);
+  g.fillText("tiempo (millones de años)", (L + R) / 2, h - 2); g.textAlign = "right";
+  for (const a of [1, 2, 5, 10, 20, 40]) g.fillText(a, L - 4, Y(a) + 3); g.textAlign = "left";
+  g.fillStyle = "#26231d"; g.fillRect(L, Y(3.28), R - L, Y(2.06) - Y(3.28));
+  if (M.t_llegada) { g.setLineDash([3, 3]); g.strokeStyle = "#777"; const xg = X(M.t_llegada + M.apagado); g.beginPath(); g.moveTo(xg, T); g.lineTo(xg, B); g.stroke(); g.setLineDash([]); }
+  if (trayectoriaSel) { g.strokeStyle = "#999"; g.lineWidth = 1; g.beginPath(); trayectoriaSel.forEach(([tt, a], j) => { const xx = X(tt), yy = Y(a); j ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }); g.stroke(); }
+  for (const n of PLAN) { g.strokeStyle = COLP[n]; g.lineWidth = 1.5; g.beginPath(); let prim = true;
+    for (let i = 0; i < tPl.length; i += Math.max(1, Math.floor(tPl.length / 900))) { if (tPl[i] < t0) continue; const xx = X(tPl[i]), yy = Y(pl[n].a[i]); prim ? g.moveTo(xx, yy) : g.lineTo(xx, yy); prim = false; }
+    g.stroke(); }
+  if (activo) { g.strokeStyle = "#fff"; g.lineWidth = 1; const xx = X(t); g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, B); g.stroke(); }
+}
+
+// =====================================================================================================
+// textos de cada etapa
+// =====================================================================================================
+function textoEtapa(id, u, t) {
+  switch (id) {
+    case "galaxia": return ["La Vía Láctea hace unos 4600 millones de años (esquema)",
+      "El Sol nació en uno de los brazos espirales, donde el gas se acumula y se forman las estrellas; probablemente algo más cerca del centro que hoy, porque las estrellas migran hacia fuera con el tiempo (Minchev et al. 2013). El dibujo es un esquema de la Vía Láctea, con una barra central alargada y cuatro brazos bastante cerrados (ángulo de paso de unos 12°). La vista se acerca hasta una nube molecular de unas decenas de parsecs; el recuadro amarillo marca dónde está."];
+    case "nube": {
+      if (u < U_SN) return ["Una nube molecular junto a un cúmulo joven", "En los brazos el gas forma nubes moleculares frías, de decenas de parsecs y miles de masas solares, donde nacen cúmulos de estrellas. Junto a la nube (gris) hay un cúmulo joven con estrellas muy masivas (azules), que viven solo unos pocos millones de años."];
+      if (u < 2.35) return ["Una estrella masiva estalla como supernova", "La más masiva, de unas 25 masas solares, agota su combustible a los 7 u 8 millones de años y estalla; desaparece del cúmulo. Expulsa elementos recién fabricados, entre ellos isótopos radiactivos de vida corta: aluminio 26 (verde; vida media de 0,72 millones de años) y hierro 60 (magenta; 2,6 millones de años)."];
+      if (u < U_FRAG) return ["La onda de choque comprime la nube y le inyecta isótopos", "Cuando la onda llega a la nube se frena: la cara que mira a la explosión se comprime en una capa densa e irregular, y parte de los isótopos quedan atrapados en ella. Si el choque es demasiado rápido destruye la nube; a unas decenas de km/s la comprime y la hace colapsar (Boss y Keiser 2010, 2012)."];
+      return ["La capa comprimida se fragmenta en núcleos densos", "La capa comprimida es inestable bajo su propia gravedad y se rompe en núcleos irregulares, de formas y masas distintas, cada uno el germen de una o varias estrellas. El que dará el Sol (recuadro amarillo) lleva mezclados aluminio 26 y algo de hierro 60 de la supernova."]; }
+    case "colapso": return ["El núcleo colapsa: protoestrella y disco", "En unos cien mil años el núcleo cae sobre sí mismo. Como giraba un poco, al encogerse gira cada vez más deprisa y el material que no cae directamente forma un disco: en el centro, la protoestrella; alrededor, el disco del que saldrán los planetas. Los primeros sólidos que se condensan en él, las inclusiones ricas en calcio y aluminio (CAI), fijan el tiempo cero del sistema solar, hace 4567,3 millones de años, y conservan el aluminio 26."];
+    case "gas": {
+      const tg = M.t_giro, tl = M.t_llegada ?? T1;
+      if (t < tg) return ["Fase 1: los gigantes caen hacia el Sol (migración en el gas)", "La simulación empieza cuando Júpiter y Saturno ya se han formado, unos pocos millones de años después de las CAI. Cada gigante abre un surco en el gas y el disco lo frena: Júpiter cae hacia el Sol arrastrando a los asteroides rocosos (rojo) y desordenando el cinturón. Saturno, que crece mientras tanto, cae más deprisa y lo alcanza."];
+      if (t < 0.25) return ["Fase 1: el giro de Júpiter (Grand Tack)", "Saturno queda atrapado en la resonancia 3:2 con Júpiter y sus surcos se funden en uno solo (anillos amarillos): el gas de fuera ya no frena a Júpiter y el de dentro lo empuja, así que los dos invierten la marcha a unas 1,5 UA. Aquí se corta el material rocoso hacia 1 UA, lo que explica que Marte sea pequeño (Walsh et al. 2011)."];
+      if (t < tl) return ["Fase 1: Júpiter y Saturno salen juntos hacia fuera", "Unidos en la resonancia, los dos gigantes vuelven a atravesar la zona del cinturón y lo repueblan con unos pocos cuerpos: rocosos (S) por dentro y carbonáceos (C), traídos de más allá de Júpiter, por fuera, como en el cinturón actual. Urano y Neptuno quedan en una cadena de resonancias con ellos."];
+      return ["Fase 1: la joven estrella evapora el gas", "En su fase T Tauri la estrella calienta y evapora el disco de dentro hacia fuera: se abre un hueco central que crece hasta que no queda gas. Los planetas dejan de migrar por el gas."]; }
+    case "singas": {
+      if (t < T1 + 2) return ["Fase 2: reacomodo de los gigantes sin gas", "Sin gas, las resonancias entre los gigantes se rompen y las órbitas se ensanchan: Saturno se separa de Júpiter y Urano y Neptuno empiezan a avanzar hacia fuera, dispersando los cuerpos que encuentran (el reacomodo y la migración están impuestos en la simulación; lo que hacen los cuerpos menores sale de la gravedad)."];
+      return ["Fase 2: Neptuno migra a través del disco de Kuiper", "Neptuno avanza despacio hasta unas 30 UA. Sus resonancias barren el disco y van recogiendo cuerpos: la 3:2 (los plutinos, como Plutón), la 2:1 y otras (líneas punteadas en la gráfica). Lo que no queda atrapado se dispersa a órbitas muy excéntricas (disco disperso) o se expulsa; más allá de unas 42 UA sobrevive un cinturón clásico de órbitas casi circulares (Malhotra 1995)."]; }
+  }
+}
+
+// =====================================================================================================
+// bucle
+// =====================================================================================================
+const elReloj = document.getElementById("reloj"), elSub = document.getElementById("subreloj"), elLey = document.getElementById("leyenda"), elAv = document.getElementById("aviso-mov");
+const elTit = document.getElementById("titulo-etapa"), elTxt = document.getElementById("texto-etapa"), barra = document.getElementById("tiempo");
+// gráficas seleccionables: solo se pueden activar las que tienen algo que mostrar
+const GRAF = {
+  gas: { nombre: "Surcos del gas", cuando: "mientras queda gas en el disco" },
+  sol: { nombre: "Sol joven", cuando: "desde el colapso" },
+  ae: { nombre: "Semieje y excentricidad", cuando: "desde el tiempo cero de la simulación" },
+  at: { nombre: "Semieje de los gigantes", cuando: "desde el tiempo cero de la simulación" },
+};
+// «auto»: el Sol joven se ve hasta que empieza la simulación; luego deja sitio a las otras, salvo que lo actives
+const elegidas = { gas: true, sol: "auto", ae: true, at: false };
+try { const g = JSON.parse(localStorage.getItem("origen-graficas-2") || "null"); if (g) Object.assign(elegidas, g); } catch (e) { }
+const aplicaAntes = {}, botonesGraf = {};
+for (const k in GRAF) { const b = document.createElement("button"); b.textContent = GRAF[k].nombre; aplicaAntes[k] = null;
+  b.onclick = () => { elegidas[k] = !b.classList.contains("activa"); try { localStorage.setItem("origen-graficas-2", JSON.stringify(elegidas)); } catch (e) { } aplicaAntes[k] = null; };
+  document.getElementById("botones-graf").appendChild(b); botonesGraf[k] = b; }
+const quiere = (k, aplica) => elegidas[k] === "auto" ? !aplica.ae : !!elegidas[k];
+function actualizarGraficas(aplica) { let cambio = false;
+  for (const k in GRAF) { const ver = aplica[k] && quiere(k, aplica), b = botonesGraf[k], c = document.getElementById("graf-" + k);
+    if (aplicaAntes[k] === aplica[k] && (c.style.display !== "none") === ver) continue;
+    aplicaAntes[k] = aplica[k]; cambio = true; b.disabled = !aplica[k]; b.classList.toggle("activa", ver);
+    b.title = aplica[k] ? (ver ? "Pulsa para ocultarla" : "Pulsa para verla") : `Ahora no tiene nada que mostrar: aparece ${GRAF[k].cuando}`;
+    c.style.display = ver ? "" : "none"; }
+  if (cambio) { const n = Object.keys(GRAF).filter(k => aplica[k]).length;
+    document.getElementById("nota-graf").textContent = n ? "Pulsa para ver u ocultar cada gráfica; las apagadas aún no tienen nada que mostrar." : "Gráficas: en esta etapa todavía no hay ninguna; la del Sol aparece con el colapso y las demás con la simulación.";
+    ajustar(); }
+  const r = {}; for (const k in GRAF) r[k] = aplica[k] && quiere(k, aplica); return r; }
+let ultimaEtapa = null, pausarEnTextos = true, enEmergente = false;
+function textoCinturon() { const Z = M.zona || {}, mil = x => x.toLocaleString("es-ES");
+  const ini = Z.iniciales != null ? `Al empezar había en esta zona (1,5 a 3,3 UA) ${mil(Z.iniciales)} de los cuerpos de la simulación; ` : "";
+  const quedan = Z.cinturon_final != null ? `al final de la simulación quedan ${Z.cinturon_final} en el cinturón actual y ${Z.marte_final} cerca de la órbita de Marte. ` : "";
+  return `${ini}${quedan}Júpiter, al entrar hasta 1,5 UA y volver, se llevó casi todo: unos fueron lanzados fuera del sistema y otros hacia el Sol. ` +
+    "Según la nebulosa de masa mínima (Hayashi 1981), entre 1,5 y 3,3 UA debía de haber unas 2 masas terrestres de roca. Hoy Marte tiene 0,107 masas terrestres (un 5 %) " +
+    "y todo el cinturón de asteroides apenas 0,0004 (unos 2,4·10²¹ kg, el 3 % de la masa de la Luna): se perdió más del 99,9 % de lo que había en el cinturón. " +
+    "Por eso Marte es tan pequeño: se formó con los restos del borde del anillo rocoso (Walsh et al. 2011), que obtuvieron un cinturón con el 0,07 % de los rocosos y el 0,5 % de los carbonáceos." +
+    (Z.asteroides ? ` En esta simulación queda en el cinturón ${Z.cinturon_final} de ${mil(Z.asteroides)} asteroides.` : ""); }
+const elEm = document.getElementById("emergente");
+function colocarEmergente() { // sin maximizar: arriba a la derecha, sobre la explicación y parte de la vista, sin llegar al centro de la simulación
+  const enVista = !document.body.classList.contains("maximizada") && window.innerWidth > 1000; elEm.classList.toggle("en-vista", enVista);
+  if (enVista) { const r = document.getElementById("lienzo-caja").getBoundingClientRect(), dcha = 12;
+    const izqMin = r.left + r.width * 0.66, ancho = clamp(window.innerWidth - dcha - izqMin, 380, 620);
+    elEm.style.left = "auto"; elEm.style.right = dcha + "px"; elEm.style.top = (r.top + 4) + "px"; elEm.style.width = ancho + "px";
+    elEm.querySelector(".caja").style.maxHeight = (window.innerHeight - r.top - 16) + "px"; }
+  else { elEm.style.left = elEm.style.top = elEm.style.right = elEm.style.width = ""; elEm.querySelector(".caja").style.maxHeight = ""; } }
+window.addEventListener("resize", () => { if (enEmergente) colocarEmergente(); });
+function emergente(ti, tx) { alternar(false); enEmergente = true; document.getElementById("em-tit").textContent = ti; document.getElementById("em-txt").textContent = tx; colocarEmergente(); elEm.style.display = "flex"; document.getElementById("em-cerrar").focus(); }
+function cerrarEmergente() { elEm.style.display = "none"; enEmergente = false; enfoqueRoc = false; alternar(true); }
+document.getElementById("em-cerrar").onclick = cerrarEmergente;
+document.getElementById("em-pausar").onchange = e => { pausarEnTextos = e.target.checked; };
+
+function cuadro(ahora) {
+  const dt = Math.min(0.1, (ahora - reloj0) / 1000); reloj0 = ahora; relojVis += dt; dtVis = dt;
+  if (jugando) { u += dt * 0.08 * velocidad; if (u >= 10) { u = 10; alternar(false); } barra.value = Math.round(u * 1000); }
+  const et = etapaDe(u); if (et.id !== ultimaEtapa) { ultimaEtapa = et.id; ultimoR = null; if (autoVista) { zoomUsr = 1; despl = [0, 0]; } marcarBoton(et.id); }
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+  let rel = "", sub = "", ley = "", aviso = "", t = 0, activo = false;
+  if (et.id === "galaxia") rel = dibujarGalaxia((u - 0) / 1.5);
+  else if (et.id === "nube") { const fs = u < U_SN ? -1 : (u - U_SN) / (3.4 - U_SN) * 335; rel = dibujarNube(fs);
+    if (u >= U_SN) ley = '<span style="color:#4dff7c">●</span> aluminio 26 &nbsp; <span style="color:#ff4fd8">●</span> hierro 60'; }
+  else if (et.id === "colapso") { rel = dibujarColapso(Math.min(1, (u - 3.4) / 0.65)); ley = '<span style="color:#4dff7c">●</span> aluminio 26 &nbsp; <span style="color:#ff4fd8">●</span> hierro 60'; }
+  else { t = tSim(u); activo = true; const r = dibujarPlanetas(t); rel = r.reloj;
+    const g = r.gas; if (g) sub = g.s > 0 ? `El gas se evapora de dentro hacia fuera: hueco hasta ${coma(M.R_hueco[0] * Math.pow(M.R_hueco[1] / M.R_hueco[0], g.s), 1)} UA` : "Con gas: los planetas migran dentro del disco";
+    else sub = t > T1 ? "Sin gas" : "";
+    ley = PLAN.map(n => `<span style="color:${COLP[n]}">●</span> ${n}`).join(" &nbsp; ");
+    if (opc.marcas && (marcadosAhora[1] || marcadosAhora[2])) ley = (marcadosAhora[1] ? `<span style="color:#f2e6c8">○</span> en la resonancia 3:2 con Júpiter: ${marcadosAhora[1]}` : "") +
+      (marcadosAhora[1] && marcadosAhora[2] ? " &nbsp; " : "") + (marcadosAhora[2] ? `<span style="color:#7fe0c0">△</span> en la órbita de Júpiter (troyano o en herradura): ${marcadosAhora[2]}` : "") + "<br>" + ley;
+    if (opc.mov) aviso = "Las órbitas se recorren a cámara lenta y con fases arbitrarias; su forma (semieje y excentricidad) es la de la simulación en ese momento."; }
+  elReloj.textContent = rel; elSub.textContent = sub; elLey.innerHTML = ley; elAv.textContent = aviso;
+  if (activo && jugando && pausarEnTextos && !enEmergente && tAnterior >= 0 && tAnterior < T_ROC && t >= T_ROC) {
+    let n = 0; const k = buscar(tC, t); for (let r = iniC[k]; r < iniC[k + 1]; r++) { const a = filC[NF * r + 2]; if (orig[idsC[r]] !== "K" && a > 0 && a < 2) n++; }
+    if (M.zona && M.zona.rocosos) n = M.zona.rocosos;
+    Renfoque = 2.3; enfoqueTipo = "roc";
+    emergente("Aquí se formarán los planetas rocosos", `Los ${n} cuerpos rocosos que quedan entre unas 0,7 y 1,5 UA (en el recuadro) son el material del que, en las siguientes decenas de millones de años, se formarán Mercurio, Venus y la Tierra; la Luna nacerá después de un gran choque contra la Tierra joven. Marte, en el borde, queda pequeño porque el retroceso de Júpiter se llevó casi todo lo que había más allá de 1 UA (Walsh et al. 2011). Esta simulación no reproduce cómo se juntan, así que a partir de aquí deja de seguirlos y desaparecen de la vista.`);
+    enfoqueRoc = true; }
+  if (activo && jugando && pausarEnTextos && !enEmergente && tAnterior >= 0 && tAnterior < T_CINT && t >= T_CINT) {
+    Renfoque = 4.2; enfoqueTipo = "cint"; enfoqueRoc = true; emergente("Marte y el cinturón de asteroides: casi vacíos", textoCinturon()); }
+  if (!enfoqueRoc && kRoc < 0.05) enfoqueTipo = "";
+  tAnterior = activo ? t : -1;
+  const [ti, tx] = textoEtapa(et.id, u, t); if (elTit.textContent !== ti) { elTit.textContent = ti; elTxt.textContent = tx; if (jugando && pausarEnTextos) emergente(ti, tx); }
+  const gasAhora = activo ? estadoGas(t) : null, maxi = document.body.classList.contains("maximizada");
+  const vis = actualizarGraficas({ gas: !!gasAhora, sol: u >= 3.4, ae: activo, at: activo });
+  if (!maxi && vis.ae) dibujarAE(t, activo); if (!maxi && vis.at) dibujarAT(t, activo);
+  if (!maxi && vis.gas) dibujarPerfilGas(t, gasAhora);
+  if (!maxi && vis.sol) { if (activo) dibujarSol(t + DESFASE_CAI, `${t < 1 ? Math.round(t * 1000) + " mil años" : coma(t, 1) + " Ma"} de simulación`);
+    else dibujarSol(0.01, "protoestrella (antes del tiempo cero)"); }
+  if (raton) mostrarInfo();
+  requestAnimationFrame(cuadro);
+}
+
+// =====================================================================================================
+// controles
+// =====================================================================================================
+const btnPlay = document.getElementById("play");
+function alternar(v) { jugando = v; btnPlay.textContent = v ? "❚❚ Pausa" : "▶ Reproducir"; if (v && u >= 10) u = 0; }
+let primeraVez = true;
+btnPlay.onclick = () => { if (!jugando && primeraVez && pausarEnTextos && u < 0.05) { primeraVez = false; emergente(elTit.textContent, elTxt.textContent); return; } alternar(!jugando); };
+barra.oninput = () => { u = barra.value / 1000; };
+document.getElementById("velocidad").onchange = e => { velocidad = parseFloat(e.target.value); };
+const cajaEt = document.getElementById("etapas"), botones = {};
+for (const e of ET) { const b = document.createElement("button"); b.textContent = e.boton; b.onclick = () => { u = e.u0 + 0.001; barra.value = Math.round(u * 1000); }; cajaEt.appendChild(b); botones[e.id] = b; }
+function marcarBoton(id) { for (const k in botones) botones[k].classList.toggle("activa", k === id); }
+const marcas = document.getElementById("marcas");
+for (const [uu, txt] of [[0, "galaxia"], [1.6, "nube"], [2.0, "supernova"], [3.4, "colapso"], [4.2, "t = 0"], [uDeT(M.t_giro), "giro"], [7.2, "fin del gas"], [uDeT(T1 + 1), `${coma(T1 + 1, 1)} Ma`], [10, `${coma(T2, 0)} Ma`]]) {
+  const sp = document.createElement("span"); sp.style.left = `calc(${uu / 10 * 100}% )`; if (uu === 0) sp.style.transform = "none"; if (uu === 10) sp.style.transform = "translateX(-100%)"; if (uu === 2.0) sp.style.top = "11px"; sp.textContent = txt; marcas.appendChild(sp); }
+// zoom y arrastre
+document.getElementById("zlado").onclick = () => { el = el > 0.5 ? 0 : 1.15; };
+document.getElementById("zmas").onclick = () => { zoomUsr *= 1.4; autoVista = false; };
+document.getElementById("zmenos").onclick = () => { zoomUsr /= 1.4; autoVista = false; };
+document.getElementById("zauto").onclick = () => { zoomUsr = 1; despl = [0, 0]; autoVista = true; az = 0; el = 0; };
+lienzo.addEventListener("wheel", ev => { ev.preventDefault(); zoomUsr *= ev.deltaY < 0 ? 1.15 : 1 / 1.15; zoomUsr = clamp(zoomUsr, 0.2, 200); autoVista = false; }, { passive: false });
+let arr = null;
+lienzo.addEventListener("contextmenu", ev => ev.preventDefault());
+lienzo.addEventListener("mousedown", ev => { arr = [ev.clientX, ev.clientY, despl[0], despl[1], false, az, el, ev.shiftKey || ev.button === 2]; lienzo.classList.add("arrastrando"); });
+window.addEventListener("mouseup", ev => { if (arr && !arr[4]) seleccionar(); arr = null; lienzo.classList.remove("arrastrando"); });
+lienzo.addEventListener("mousemove", ev => { const r = lienzo.getBoundingClientRect(); raton = [ev.clientX - r.left, ev.clientY - r.top];
+  if (arr) { const dx = ev.clientX - arr[0], dy = ev.clientY - arr[1]; if (Math.abs(dx) + Math.abs(dy) > 3) arr[4] = true;
+    if (arr[4]) { if (arr[7]) { const s = escala(), c = Math.cos(az), sn = Math.sin(az), wy = dy / s / Math.max(Math.cos(el), 0.2);
+        despl = [arr[2] - (dx / s * c + wy * sn), arr[3] - (-dx / s * sn + wy * c)]; autoVista = false; }
+      else { az = arr[5] + dx * 0.008; el = clamp(arr[6] + dy * 0.008, 0, 1.5); } } } });
+lienzo.addEventListener("mouseleave", () => { raton = null; document.getElementById("info").style.display = "none"; });
+lienzo.addEventListener("dblclick", () => { zoomUsr = 1; despl = [0, 0]; autoVista = true; az = 0; el = 0; });
+// maximizar: la vista y los controles ocupan toda la pantalla (si el navegador lo permite, a pantalla completa)
+const btnMax = document.getElementById("maximizar");
+function maximizar(v) { document.body.classList.toggle("maximizada", v); btnMax.textContent = v ? "⛶ Restaurar" : "⛶ Maximizar";
+  try { if (v && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { });
+    if (!v && document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch (e) { }
+  requestAnimationFrame(() => { ajustar(); if (enEmergente) colocarEmergente(); }); }
+btnMax.onclick = () => maximizar(!document.body.classList.contains("maximizada"));
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("maximizada")) maximizar(false); });
+window.addEventListener("keydown", ev => { if (enEmergente) { if (ev.code === "Space" || ev.code === "Enter" || ev.code === "Escape") { ev.preventDefault(); cerrarEmergente(); } return; }
+  if (ev.target.tagName === "INPUT" && ev.target.type !== "range" || ev.target.tagName === "SELECT") return;
+  if (ev.code === "KeyF") maximizar(!document.body.classList.contains("maximizada"));
+  if (ev.code === "Escape" && document.body.classList.contains("maximizada")) maximizar(false);
+  if (ev.code === "Space") { ev.preventDefault(); alternar(!jugando); }
+  if (ev.code === "ArrowRight") { u = Math.min(10, u + 0.02); barra.value = u * 1000; } if (ev.code === "ArrowLeft") { u = Math.max(0, u - 0.02); barra.value = u * 1000; } });
+function cercano() { if (!raton || !posVis.length) return null; let best = null, db = 64;
+  for (const p of posVis) { const d = (p[0] - raton[0]) ** 2 + (p[1] - raton[1]) ** 2; if (d < db) { db = d; best = p; } } return best; }
+function mostrarInfo() { const el = document.getElementById("info"), p = etapaDe(u).u0 >= 4.2 ? cercano() : null;
+  if (!p) { el.style.display = "none"; return; }
+  const id = p[2], r = p[3], a = filC[NF * r + 2], e = filC[NF * r + 3], o = orig[id];
+  const tr = D.cuerpos.t_retiro[id];
+  el.innerHTML = `<b>${D.cuerpos.nombre[id]}</b>: ${NOMO[o]}<br>a = ${a > 0 ? coma(a, 2) + " UA" : "órbita abierta"} · e = ${coma(e, 3)}${MARCA[r] === 1 ? "<br>Ahora en la resonancia 3:2 con Júpiter" : MARCA[r] === 2 ? "<br>Ahora en la órbita de Júpiter (troyano o en herradura)" : ""}<br>Destino: ${destF[id]}${tr != null ? ` (a los ${fmtMil(tr)})` : ""}`;
+  el.style.display = "block"; el.style.left = Math.min(p[0] + 12, W - 270) + "px"; el.style.top = (p[1] + 12) + "px"; }
+function seleccionar() { const p = etapaDe(u).u0 >= 4.2 ? cercano() : null; if (!p) { seleccion = -1; trayectoriaSel = null; return; }
+  seleccion = p[2]; trayectoriaSel = [];
+  for (let k = 0; k < tC.length; k++) for (let r = iniC[k]; r < iniC[k + 1]; r++) if (idsC[r] === seleccion) { const a = filC[NF * r + 2]; if (a > 0) trayectoriaSel.push([tC[k], a]); break; } }
+
+// pie
+const pob = M.poblaciones || {};
+const lin = Object.entries(pob.K || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join("; ");
+document.getElementById("pie").innerHTML =
+  `<b>De dónde salen los datos.</b> La galaxia, la nube, la supernova y el colapso son esquemas dibujados para ilustrar la hipótesis de la supernova desencadenante (Cameron y Truran 1977; Boss y Keiser 2010; Gritschneder et al. 2012), no simulaciones; el aluminio 26 de los meteoritos prueba un aporte reciente de nucleosíntesis, pero el hierro 60 inicial es bajo, y otra hipótesis atribuye el aluminio 26 al viento de una estrella de Wolf-Rayet (Gounelle y Meynet 2012). ` +
+  `A partir del tiempo cero, los planetas y los cuerpos menores salen de una simulación de N cuerpos con REBOUND (ejecución «${M.ejecucion}»: ${M.asteroides} asteroides y ${M.kuiper} cuerpos del disco de Kuiper). La migración con gas, el giro de Júpiter, el reacomodo y la migración lenta de Neptuno están impuestos; lo que hacen los cuerpos menores sale de la gravedad. El gas, sus surcos (Kanagawa et al. 2016-2017) y los brazos espirales (Rafikov 2002) solo se dibujan. ` +
+  (lin ? `Destino final del disco de Kuiper en esta ejecución: ${lin}. ` : "") + `Datos exportados el ${M.fecha}.`;
+
+window.addEventListener("resize", ajustar);
+if (window.ResizeObserver) { let pend = false; const ro = new ResizeObserver(() => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; ajustar(); }); } });
+  for (const el of [document.getElementById("lienzo-caja"), document.querySelector("header"), ...document.querySelectorAll(".caja-graf")]) ro.observe(el); }
+ajustar(); marcarBoton("galaxia"); requestAnimationFrame(t => { reloj0 = t; cuadro(t); });
+</script>
+</body>
+</html>
